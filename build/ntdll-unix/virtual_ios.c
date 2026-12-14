@@ -34205,7 +34205,7 @@ static BOOL is_inside_thread_stack( void *ptr, struct thread_stack_info *stack )
     stack->end   = teb->Tib.StackBase;
     stack->guaranteed = max( teb->GuaranteedStackBytes, min_guaranteed );
     stack->is_wow = FALSE;
-    if ((char *)ptr > stack->start && (char *)ptr <= stack->end) return TRUE;
+    if ((char *)ptr >= stack->start && (char *)ptr < stack->end) return TRUE;
 
     if (!wow_teb) return FALSE;
     stack->start = ULongToPtr( wow_teb->DeallocationStack );
@@ -34213,7 +34213,7 @@ static BOOL is_inside_thread_stack( void *ptr, struct thread_stack_info *stack )
     stack->end   = ULongToPtr( wow_teb->Tib.StackBase );
     stack->guaranteed = max( wow_teb->GuaranteedStackBytes, min_guaranteed );
     stack->is_wow = TRUE;
-    return ((char *)ptr > stack->start && (char *)ptr <= stack->end);
+    return ((char *)ptr >= stack->start && (char *)ptr < stack->end);
 }
 
 
@@ -34772,7 +34772,7 @@ static BOOL is_inside_thread_stack_teb( void *ptr, struct thread_stack_info *sta
     stack->guaranteed = max( teb->GuaranteedStackBytes, min_guaranteed );
     stack->is_wow = FALSE;
     stack->wow_base = NULL;
-    if ((char *)ptr > stack->start && (char *)ptr <= stack->end) return TRUE;
+    if ((char *)ptr >= stack->start && (char *)ptr < stack->end) return TRUE;
 
     /* Night round 2026-11-11 (agent G1 S3; Assassin's Creed IV: Black Flag Y7XADV, a copy with DxWrapper): a 32-bit thread's own stack
      * lies in the process's guest window, and its guard pages are Wine's (virtual_alloc_thread_stack). The branch above knew only the 64-bit
@@ -34790,7 +34790,7 @@ static BOOL is_inside_thread_stack_teb( void *ptr, struct thread_stack_info *sta
     stack->end        = stack->wow_base + wow_teb->Tib.StackBase;
     stack->guaranteed = max( wow_teb->GuaranteedStackBytes, min_guaranteed );
     stack->is_wow = TRUE;
-    return ((char *)ptr > stack->start && (char *)ptr <= stack->end);
+    return ((char *)ptr >= stack->start && (char *)ptr < stack->end);
 }
 
 static NTSTATUS grow_thread_stack_teb( char *page, struct thread_stack_info *stack_info, TEB *teb )
