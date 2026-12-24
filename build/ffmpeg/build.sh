@@ -26,6 +26,11 @@
 #     and winegstreamer_wmv_ios.c (the decoder transform). Both are reached
 #     only by a game whose file opts in (docs/MEDIA.md); the WMA decoders above
 #     are the audio half.
+#   - soft-video (MADEIRA_WG_SOFT_VIDEO, wg_parser_av_ios.c): the wg_parser reads
+#     ASF with those decoders too, and MPEG-1/2 program streams (mpegps, .mpg) and
+#     raw MPEG video (mpegvideo, .m1v/.m2v) of older DirectShow titles, decoded
+#     in software by mpeg1video and mpeg2video. The mpegvideo and vc1 parsers are
+#     what these demuxers ask for.
 #   - libswresample, libavutil.
 #
 # Deliberately NO H.264, HEVC or AAC decoder or parser: those streams are
@@ -124,9 +129,11 @@ CONFIG_ARGS=(
     --enable-decoder=wmav1,wmav2,wmapro,wmalossless,xma1,xma2
     --enable-decoder=mp1,mp2,mp3
     --enable-decoder=pcm_u8,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le
-    --enable-decoder=wmv1,wmv2,wmv3,vc1
+    --enable-decoder=wmv1,wmv2,wmv3,vc1,mpeg1video,mpeg2video
     --enable-demuxer=mp3,wav,mov,asf
+    --enable-demuxer=mpegps,mpegvideo
     --enable-parser=mpegaudio
+    --enable-parser=mpegvideo,vc1
     --disable-programs
     --disable-doc
     --disable-network
