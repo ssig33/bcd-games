@@ -214,11 +214,16 @@ Bundled data files (not part of the source repository; the build downloads them,
   Bolton; some samples are the author's own, the others public domain or under the GPL. It is a data file beside
   BCD, not linked into it, and stays under its own licence. The file is its own source. Notice:
   soundfont/NOTICE-TimGM6mb.txt. SHA-256 c5378b62028c920cb11e4803327983fee2f2cdff5dc89c708e39da417e51c854.
-- NotoSansJP-Regular.otf (fonts-ja/), Noto Sans JP, the font a game with the Japanese locale gets: SIL Open Font
+- NotoSansJP-Regular.otf (fonts-ja/), Noto Sans JP, the font a game with the Japanese Windows language gets: SIL Open Font
   License 1.1 (fonts-ja/LICENSE-NotoSansJP-OFL-1.1.txt, legal/LICENSES/OFL-1.1-NotoSansJP.txt), Copyright 2014-2021
   Adobe; "Noto is a trademark of Google Inc." It is a data file beside BCD, not linked into it, and stays under its
   own licence. Notice: fonts-ja/NOTICE-NotoSansJP.txt. SHA-256
   dff723ba59d57d136764a04b9b2d03205544f7cd785a711442d6d2d085ac5073.
+- NotoSansSC-Regular.otf (fonts-zh/), Noto Sans SC, the font a game with a Chinese Windows language gets: SIL Open Font
+  License 1.1 (fonts-zh/LICENSE-NotoSansSC-OFL-1.1.txt, legal/LICENSES/OFL-1.1-NotoSansSC.txt), Copyright 2014-2021
+  Adobe; "Noto is a trademark of Google Inc." It is a data file beside BCD, not linked into it, and stays under its
+  own licence. Notice: fonts-zh/NOTICE-NotoSansSC.txt. SHA-256
+  faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9.
 
 Inside Wine's Windows modules, unmodified, from Wine's libs/ (licence files
 as Wine ships them in legal/LICENSES/wine-libs/): capstone (3-clause

@@ -1,0 +1,37 @@
+NotoSansSC-Regular.otf: the font of the Chinese Windows languages
+
+What it is
+  Noto Sans SC Regular (version 2.004), the Simplified Chinese subset OpenType
+  file of Noto Sans CJK; it has every character of GBK and of Big5. A game with
+  a Chinese language (the game page's Compatibility > Windows language,
+  env.MADEIRA_GAME_LOCALE = zh-CN or zh-TW) gets it linked into its prefix's
+  C:\windows\Fonts, and the Windows Chinese font names (SimSun, NSimSun, SimHei,
+  Microsoft YaHei, DengXian, KaiTi, FangSong, MingLiU, PMingLiU, Microsoft
+  JhengHei, DFKai-SB and their Chinese names) are mapped onto it for that game's
+  sessions only (app/Madeira/BCDJapanese.c).
+
+Who made it, and under what licence
+  Copyright 2014-2021 Adobe (http://www.adobe.com/), the font file's own
+  copyright record; its designers are Ryoko Nishizuka (kana, bopomofo and
+  ideographs), Paul D. Hunt (Latin, Greek and Cyrillic) and Sandoll
+  Communications (hangul), with Dr. Ken Lunde (project architect) and Masataka
+  Hattori (production), as the file names them. "Noto is a trademark of Google Inc." (the file's trademark
+  record). Licence: the SIL Open Font License, version 1.1
+  (LICENSE-NotoSansSC-OFL-1.1.txt, next to this notice; the font carries the
+  licence in its own name table too). It is used unmodified and is not sold by
+  itself.
+
+How it is carried
+  This file is not part of BCD's source repository and is not changed in any way:
+  the build downloads it (tools/fetch-locale-font.sh), checks its SHA-256 and
+  puts it next to this notice. It is a data file read by Wine's font code, not a
+  program linked with BCD, so it stays under its own licence beside BCD's.
+  Madeira's commit 0e6e2599 (by allen) bundles the same file.
+
+Where it comes from (both give the same file)
+  SHA-256 faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9
+  8,331,336 bytes
+  https://github.com/notofonts/noto-cjk (Sans/SubsetOTF/SC/NotoSansSC-Regular.otf,
+  commit f8d157532fbfaeda587e826d4cd5b21a49186f7c)
+  https://github.com/willfaust/Madeira (app/Madeira/fonts-zh/NotoSansSC-Regular.otf,
+  commit 0e6e2599b15b697257da0ea5ffd52cd7467721be)

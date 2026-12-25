@@ -273,23 +273,28 @@ else:
             check("Chinese in a build with the Japanese font only: nothing changes and it says so", "n=0\n" in out
                   and "fonts-zh/NotoSansSC-Regular.otf is not in this build" in out and listing() == before, out)
 
-# ---- 2. the fetch script and the font itself
-real = next((p for p in (Path(os.environ["BCD_JAPANESE_FONT_TEST"]) if os.environ.get("BCD_JAPANESE_FONT_TEST") else None,
-                         APP / "fonts-ja/NotoSansJP-Regular.otf") if p and p.is_file()), None)
-with tempfile.TemporaryDirectory(prefix="bcd-fetch-japanese-font-") as t:
-    t = Path(t)
-    (t / "wrong.otf").write_bytes(b"not the font")
-    env = dict(os.environ, BCD_JAPANESE_FONT_CACHE=str(t / "cache"), BCD_JAPANESE_FONT_URLS=f"file://{t}/wrong.otf file://{t}/missing.otf")
-    r = subprocess.run(["bash", str(R / "tools/fetch-japanese-font.sh"), str(t / "dest")], capture_output=True, text=True, env=env)
-    check("fetch: a wrong file is refused (exit 0, a warning, nothing written)", r.returncode == 0 and "::warning::" in r.stdout
-          and not (t / "dest/NotoSansJP-Regular.otf").exists(), r.stdout + r.stderr)
-    if real:
-        env["BCD_JAPANESE_FONT_URLS"] = f"file://{t}/wrong.otf file://{real}"
-        r = subprocess.run(["bash", str(R / "tools/fetch-japanese-font.sh"), str(t / "dest2")], capture_output=True, text=True, env=env)
-        check("fetch: the right file is copied and cached", r.returncode == 0 and (t / "dest2/NotoSansJP-Regular.otf").read_bytes() == real.read_bytes()
-              and (t / "cache/NotoSansJP-Regular.otf").is_file(), r.stdout + r.stderr)
+# ---- 2. the fetch script and the fonts themselves
+FONTS = [("ja", "NotoSansJP-Regular.otf", SHA, SIZE, FAMILY),
+         ("zh", "NotoSansSC-Regular.otf", "faa6c9df652116dde789d351359f3d7e5d2285a2b2a1f04a2d7244df706d5ea9", 8331336, "Noto Sans SC")]
+FETCH = str(R / "tools/fetch-locale-font.sh")
+for lang, name, sha, size, family in FONTS:
+    real = APP / f"fonts-{lang}" / name
+    with tempfile.TemporaryDirectory(prefix="bcd-fetch-locale-font-") as t:
+        t = Path(t)
+        (t / "wrong.otf").write_bytes(b"not the font")
+        env = dict(os.environ, BCD_FONT_CACHE=str(t / "cache"), BCD_FONT_URLS=f"file://{t}/wrong.otf file://{t}/missing.otf")
+        r = subprocess.run(["bash", FETCH, lang, str(t / "dest")], capture_output=True, text=True, env=env)
+        check(f"{lang}: fetch: a wrong file is refused (exit 0, a warning, nothing written)", r.returncode == 0 and "::warning::" in r.stdout
+              and not (t / "dest" / name).exists(), r.stdout + r.stderr)
+        if not real.is_file():
+            print(f"SKIP: {name} is not on this machine (tools/fetch-locale-font.sh {lang}): its own checks did not run")
+            continue
+        env["BCD_FONT_URLS"] = f"file://{t}/wrong.otf file://{real}"
+        r = subprocess.run(["bash", FETCH, lang, str(t / "dest2")], capture_output=True, text=True, env=env)
+        check(f"{lang}: fetch: the right file is copied and cached", r.returncode == 0 and (t / "dest2" / name).read_bytes() == real.read_bytes()
+              and (t / "cache" / name).is_file(), r.stdout + r.stderr)
         data = real.read_bytes()
-        check("the font is the pinned file", hashlib.sha256(data).hexdigest() == SHA and len(data) == SIZE)
+        check(f"{lang}: the font is the pinned file", hashlib.sha256(data).hexdigest() == sha and len(data) == size)
         n = struct.unpack(">H", data[4:6])[0]
         tabs = {}
         for i in range(n):
@@ -302,9 +307,7 @@ with tempfile.TemporaryDirectory(prefix="bcd-fetch-japanese-font-") as t:
             p, _e, _l, nid, ln, o = struct.unpack(">HHHHHH", data[off + 6 + 12 * i:off + 18 + 12 * i])
             if p == 3 and nid == 1:
                 families.add(data[off + so + o:off + so + o + ln].decode("utf-16-be"))
-        check("its family name is the one the replacements name", families == {FAMILY}, families)
-    else:
-        print("SKIP: the font is not on this machine (tools/fetch-japanese-font.sh, BCD_JAPANESE_FONT_TEST): its own checks did not run")
+        check(f"{lang}: its family name is the one the replacements name", families == {family}, families)
 
 print("FAILED: Windows language" if failures else "PASS: Windows language")
 sys.exit(1 if failures else 0)

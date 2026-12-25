@@ -459,7 +459,7 @@ import UniformTypeIdentifiers
         return BCDGameSettingGroup(id: "compat", title: "Compatibility", symbol: "cpu", settings: settings)
     }
 
-    /// The languages whose font is in this build (tools/fetch-japanese-font.sh, tools/fetch-chinese-font.sh; BCDJapanese.c
+    /// The languages whose font is in this build (tools/fetch-locale-font.sh; BCDJapanese.c
     /// bcd_game_locale_font_in says the same to the bridge).
     private static let gameLocales: [BCDGameChoice] = {
         func bundled(_ font: String, _ folder: String) -> Bool { Bundle.main.path(forResource: font, ofType: "otf", inDirectory: folder) != nil }

@@ -138,9 +138,10 @@ app/Madeira/x86_64-vcruntime/*.dll
 # The General MIDI SoundFont (TimGM6mb.sf2, GPL-2.0): downloaded and checked by tools/fetch-soundfont.sh, never
 # committed; its notice (NOTICE-TimGM6mb.txt) is tracked.
 app/Madeira/soundfont/*.sf2
-# The Japanese locale's font (NotoSansJP-Regular.otf, SIL OFL 1.1): downloaded and checked by tools/fetch-japanese-font.sh,
-# never committed; its notice and licence (app/Madeira/fonts-ja/*.txt) are tracked.
+# The Windows languages' fonts (NotoSansJP-Regular.otf, NotoSansSC-Regular.otf, SIL OFL 1.1): downloaded and checked by
+# tools/fetch-locale-font.sh, never committed; their notices and licences (app/Madeira/fonts-ja/*.txt, fonts-zh/*.txt) are tracked.
 app/Madeira/fonts-ja/*.otf
+app/Madeira/fonts-zh/*.otf
 research/remote-metal/host/rmetald
 research/remote-metal/guest/rmtest
 
