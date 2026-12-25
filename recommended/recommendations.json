@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": 105,
+  "version": 106,
   "generated": "2026-12-26",
   "rules": [
     {
@@ -12764,6 +12764,26 @@
         "memory were 10.5 million faults in two minutes (42 s of handler time): the title screen repeated one piece of sound, and after New Game the",
         "thread that plays sound jumped to 0xb003c20e (c0000005). With them the title and the game play. Ported from the list of allen",
         "(willfaust/Madeira commit 4e539c66), tested there on an iPad Air M3 with Madeira 0.1.3."
+      ]
+    },
+    {
+      "id": "senren-banka",
+      "title": "Senren*Banka",
+      "version": 1,
+      "match": {"steamAppIDs": [1144400]},
+      "config": [
+        "# BCD's recommended settings for Senren*Banka.",
+        "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
+        "env.MADEIRA_EC_HOOK_TRACE = 0",
+        "env.MADEIRA_WG_VIDEO_FORMAT = rgb32",
+        "env.MADEIRA_DXVA2_RENDER_TARGET = 1",
+        "env.MADEIRA_WG_VIDEO_AHEAD = 1"
+      ],
+      "notes": [
+        "Senren*Banka (Steam 1144400, 32-bit, Direct3D 9). Its movies go through Media Foundation to Wine's EVR (krkrz's MFPlayer) and played as a black",
+        "window with sound: DXMT's Direct3D 9 has no NV12 surface for the EVR (rgb32) and does not stretch into a surface that is not a render target",
+        "(MADEIRA_DXVA2_RENDER_TARGET). MADEIRA_WG_VIDEO_AHEAD decodes the picture ahead, so the sound is not held up behind it. Ported from the list of",
+        "allen (willfaust/Madeira commit a70ad470). Not tried on a device yet."
       ]
     },
     {
