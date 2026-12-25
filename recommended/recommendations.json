@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "version": 104,
-  "generated": "2026-12-25",
+  "version": 105,
+  "generated": "2026-12-26",
   "rules": [
     {
       "id": "turing-complete",
@@ -12745,6 +12745,25 @@
         "the same three lines as Silksong it loads the save and plays. At the screen-shaped default (1152x792 there) the game's Resolution",
         "setting is empty (\"Invalid selector option: 1152x792\", then a FormatException at each press) and its menu is cut at both sides:",
         "the list Windows programs see leaves out sizes with more pixels than the monitor, 1280x720 among them. 1280x720 is not tried yet."
+      ]
+    },
+    {
+      "id": "aokana",
+      "title": "Aokana - Four Rhythms Across the Blue",
+      "version": 1,
+      "match": {"steamAppIDs": [1044620], "steamFolders": ["aokana"], "programs": [{"name": "aokana.exe"}]},
+      "config": [
+        "# BCD's recommended settings for Aokana - Four Rhythms Across the Blue.",
+        "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
+        "env.MADEIRA_EC_HOOK_TRACE = 0",
+        {"line": "env.MADEIRA_WOW_RWX_PLAIN = 1", "minBuild": 563},
+        "env.MADEIRA_SMC_HOT_PAGE = 0"
+      ],
+      "notes": [
+        "Aokana (Steam 1044620, a 32-bit Unity game on its own old mono.dll, as The Escapists 2). Without the two lines its stores into Mono's code",
+        "memory were 10.5 million faults in two minutes (42 s of handler time): the title screen repeated one piece of sound, and after New Game the",
+        "thread that plays sound jumped to 0xb003c20e (c0000005). With them the title and the game play. Ported from the list of allen",
+        "(willfaust/Madeira commit 4e539c66), tested there on an iPad Air M3 with Madeira 0.1.3."
       ]
     },
     {
