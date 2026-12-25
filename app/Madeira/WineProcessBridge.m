@@ -36,7 +36,7 @@
 #include "../../build/madeira_cfg.h"   /* ml1095: one config file */
 #include "../../build/madeira_redact.h"   /* the arguments are logged with credential-like values redacted */
 #include "BCDGraphicsRoutes.h"   /* madeira-bcd (round 602): env.MADEIRA_D3D8 = d3d9 and env.MADEIRA_DDRAW = cnc replace Wine's d3d8.dll and ddraw.dll in syswow64 */
-#include "BCDJapanese.h"   /* madeira-bcd (upstream Madeira #567 by nekodesusan-prog): env.MADEIRA_JAPANESE = 1, a game's Japanese locale and font */
+#include "BCDJapanese.h"   /* madeira-bcd (upstream Madeira #567 by nekodesusan-prog, 3e7de77f by allen): env.MADEIRA_GAME_LOCALE, a game's Windows language and font */
 #include <sys/stat.h>
 #include <pwd.h>
 #include <limits.h>
@@ -953,13 +953,13 @@ void madeira_seed_prefix_if_needed(const char *prefix_path) {
             madeira_ensure_locallow( prefix );
         }
         madeira_seed_fonts_and_vc80_amd64( fm, prefix );
-        /* madeira-bcd (upstream Madeira #567 by nekodesusan-prog, BCDJapanese.c): with env.MADEIRA_JAPANESE = 1 the bundle's Japanese
-         * font is linked into C:\windows\Fonts and the Windows Japanese font names are mapped onto it in user.reg; a session without
+        /* madeira-bcd (upstream Madeira #567 by nekodesusan-prog, BCDJapanese.c): with env.MADEIRA_GAME_LOCALE the bundle's font of that
+         * language is linked into C:\windows\Fonts and its Windows font names are mapped onto it in user.reg; a session without
          * it takes back what such a session left (one stat when there is nothing). Only while no wineserver runs: the call from
          * wine_process_thread comes after the server has read the registry and leaves the prefix alone. */
         if (!wineserver_is_running()) {
             extern void ws_log(const char *fmt, ...);
-            bcd_japanese_prefix( prefix_path, [[NSBundle mainBundle] resourcePath].fileSystemRepresentation, bcd_japanese_on(), ws_log );
+            bcd_game_locale_prefix( prefix_path, [[NSBundle mainBundle] resourcePath].fileSystemRepresentation, bcd_game_locale(), ws_log );
         }
     }
 }
@@ -2455,11 +2455,11 @@ static void *wine_process_thread(void *arg) {
                     LOG("game config env: %{public}s=%{public}s", k.UTF8String, v.UTF8String);
                     fprintf(stderr, "[madeira-env] game %s=%s\n", k.UTF8String, v.UTF8String);
                 }
-                /* madeira-bcd (upstream Madeira #567 by nekodesusan-prog, BCDJapanese.c): env.MADEIRA_JAPANESE = 1, after the game's own
-                 * lines: Wine's system and user locale ja-JP (LC_ALL = ja_JP.UTF-8 unless the file already set a Japanese one, so ANSI and
-                 * OEM code page 932) and the extra code page tables (MADEIRA_NLS_EXTRA), only when the bundle has the font. The session
-                 * end puts LC_ALL and LANG back. */
-                bcd_japanese_session_env(bcd_japanese_on(), [[NSBundle mainBundle] resourcePath].fileSystemRepresentation, STDERR_FILENO);
+                /* madeira-bcd (upstream Madeira #567 by nekodesusan-prog, BCDJapanese.c): env.MADEIRA_GAME_LOCALE, after the game's own
+                 * lines: Wine's system and user locale of that language (LC_ALL, unless the file already set one of the same language, so
+                 * the ANSI and OEM code page too) and the extra code page tables (MADEIRA_NLS_EXTRA), only when the bundle has the font.
+                 * The session end puts LC_ALL and LANG back. */
+                bcd_game_locale_session_env(bcd_game_locale(), [[NSBundle mainBundle] resourcePath].fileSystemRepresentation, STDERR_FILENO);
                 {   /* madeira-bcd (round 624, agent R: the Epic GTA V / RDR2 starts 7Z8VKR, TV6H06): env.MADEIRA_STEAM_IDENTITY = none from the
                      * game's OWN file. The check near the start of this function runs before these lines are exported, so a key from the game's
                      * file was never seen there (0 of 2,182 logs printed the line below). Same effect as that check; it still works for a key
@@ -4250,7 +4250,7 @@ static void wine_session_end(void)
     unsetenv("MADEIRA_FX_WRITER");   /* madeira-bcd (build 660, #575): likewise (the effect writer's switch, read once per process) */
     if (g_gl_love_hint_set) { unsetenv("LOVE_GRAPHICS_USE_OPENGLES"); g_gl_love_hint_set = 0; }
     unsetenv("MADEIRA_NLS_EXTRA");    /* madeira-bcd: likewise (env_ios.c reads it at every code page request) */
-    bcd_japanese_session_end();       /* madeira-bcd (#567): LC_ALL and LANG as before the Japanese locale, MADEIRA_JAPANESE unset */
+    bcd_game_locale_session_end();    /* madeira-bcd (#567): LC_ALL and LANG as before the game's locale, MADEIRA_GAME_LOCALE and MADEIRA_JAPANESE unset */
     unsetenv("MADEIRA_WG_64BIT");     /* madeira-bcd: likewise (Resident Evil 2's decoders; a later game keeps the stub table) */
     unsetenv("MADEIRA_VCRT_ARM64_KEY"); /* madeira-bcd: likewise (the Runtimes\\arm64 marker is per game) */
     unsetenv("MADEIRA_X64_HOOK_ZONE"); /* madeira-bcd: likewise (Far Cry 4's hook zone) */

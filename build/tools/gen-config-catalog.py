@@ -134,20 +134,26 @@ OVERLAY = {
                         "Read at every request, so it ends with the session. Logged as [nls-extra]; [nls-missing] names a code "
                         "page whose table was not found. Auto-tune adds it after a crash in a game that asked for 932, 936, 949, 950 or 874.",
                 "sources": ["build/ntdll-unix/env_ios.c"]},
-    # Upstream Madeira #567 (nekodesusan-prog, 025c0ca2), BCD's form (app/Madeira/BCDJapanese.c): build 660.
+    # Upstream Madeira #567 (nekodesusan-prog, 025c0ca2) and 3e7de77f (allen), in BCD's form (app/Madeira/BCDJapanese.c).
+    "env.MADEIRA_GAME_LOCALE": {"category": "Wine core (ntdll)", "title": "Windows language", "kind": "choice", "default": "",
+                "choices": [("", "Automatic (default)"), ("ja", "Japanese"), ("zh-CN", "Chinese (Simplified)"),
+                            ("zh-TW", "Chinese (Traditional)")],
+                "note": "Unset: Windows' language follows the device's. Otherwise this game runs with that system and user locale "
+                        "(LC_ALL, unless the game's file sets one of the same language itself) and its ANSI and OEM code page (932, 936 "
+                        "or 950), with the extra code page tables (env.MADEIRA_NLS_EXTRA), and a font of that language (Noto Sans JP or "
+                        "Noto Sans SC, SIL OFL 1.1, fetched by the build) is linked into C:\\windows\\Fonts with the language's Windows "
+                        "font names (MS Gothic, Meiryo, SimSun, Microsoft YaHei, PMingLiU and others) mapped onto it (a real font of such a "
+                        "name wins). For Japanese and Chinese games whose text comes out as boxes or garbled characters or overlaps, or "
+                        "that do not start: choose the language of the game's text. The next session without the line takes the font and "
+                        "the names back, so other games keep the prefix as it was. For this game's session the locale replaces an LC_ALL "
+                        "its own file or its list row sets (a few rows set env.LC_ALL = en_US.UTF-8 for a game that does not start "
+                        "otherwise). A build without the language's font (its fetch failed) does not have that language: the choice is "
+                        "hidden and the line changes nothing. The game page's Compatibility › Windows language writes the line. Logged as "
+                        "[game-locale]. Read at session start.",
+                "sources": ["app/Madeira/BCDJapanese.c", "app/Madeira/WineProcessBridge.m"]},
     "env.MADEIRA_JAPANESE": {"category": "Wine core (ntdll)", "title": "Japanese locale",
                 "kind": "bool", "default": "0",
-                "note": "Default off. 1: this game runs with a Japanese system and user locale (LC_ALL = ja_JP.UTF-8 unless the game's "
-                        "file sets a Japanese LC_ALL itself, so the ANSI and OEM code page is 932, Shift-JIS) and the extra code page "
-                        "tables (env.MADEIRA_NLS_EXTRA), and BCD's Japanese font (Noto Sans JP, SIL OFL 1.1, fetched by the build) is "
-                        "linked into C:\\windows\\Fonts with MS Gothic, MS PGothic, MS UI Gothic, MS Mincho, MS PMincho, Meiryo, Meiryo UI, "
-                        "Yu Gothic, Yu Gothic UI, Yu Mincho and their Japanese names mapped onto it (a real font of such a name wins). "
-                        "For Japanese games and visual novels whose text comes out as boxes or garbled characters, or that do not start. "
-                        "The next session without the line takes the font and the names back, so other games keep the prefix as it "
-                        "was. For this game's session the Japanese LC_ALL replaces one its own file or its list row sets (a few rows set "
-                        "env.LC_ALL = en_US.UTF-8 for a game that does not start otherwise). A build without the font (its fetch "
-                        "failed) has no Japanese locale: the switch is hidden and the line changes nothing. The game page's "
-                        "Compatibility switch writes the line. Logged as [japanese]. Read at session start.",
+                "note": "Default off. 1: the same as env.MADEIRA_GAME_LOCALE = ja; that line wins when both are set. Read at session start.",
                 "sources": ["app/Madeira/BCDJapanese.c", "app/Madeira/WineProcessBridge.m"]},
     "env.MADEIRA_APP_DLL_SHADOW": {"category": "Wine core (ntdll)", "title": "Ignore these DLLs in the game's folder",
                 "kind": "text", "default": "",

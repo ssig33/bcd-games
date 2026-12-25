@@ -173,7 +173,8 @@ import SwiftUI
             let memory = BCDGPUCards.memoryChoices([0, 512, 1024, 1536, 2048, 3072, 4096, 4352, 4608, 5120, 6144])
             extend("direct3d", [choice(BCDGPUCards.key, "Look like this GPU", "", BCDGPUCards.choices),
                                 choice(BCDGPUCards.memoryKey, "Video memory", "", memory)])
-            extend("compat", [toggle("japanese", "Japanese locale"),
+            extend("compat", [choice("locale", "Windows language", "", [("", "Automatic"), ("ja", "Japanese"), ("zh-CN", "Chinese (Simplified)"),
+                                                                         ("zh-TW", "Chinese (Traditional)")]),
                               toggle("fastsync", "Fast synchronization", true),
                               toggle("semaphores", "Fast semaphore waits (experimental)")])
             let sizes: [(String, String)] = [("0.50", "50%"), ("0.75", "75%"), ("1.00", "100%"),

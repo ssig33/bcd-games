@@ -438,11 +438,17 @@ import UniformTypeIdentifiers
             Self.toggle("winevcrt", "Wine's C++ runtime", LibraryPrefs.wineVCRT(path),
                         note: "Wine's own C++ runtime libraries in place of Microsoft's, for a game that crashes right after loading them."),
         ]
-        // Japanese locale (upstream Madeira #567 by nekodesusan-prog; BCDJapanese.c): the line env.MADEIRA_JAPANESE = 1 in the game's own
-        // file, off unless switched on; the bridge reads it at the next start. Only in a build that has the font (its fetch can fail).
-        if Self.japaneseFontBundled {
-            settings.append(Self.toggle("japanese", "Japanese locale", GameProfile(windowsPath: path).get("env.MADEIRA_JAPANESE") == "1",
-                        note: "For a Japanese game or visual novel whose text comes out as boxes or garbled characters, or that will not start: Windows runs it with a Japanese system locale (Shift-JIS, code page 932) and a Japanese font that answers to MS Gothic, Meiryo and the other Japanese font names. Other games keep their own locale. For this game it replaces a locale its own settings or its list row set (env.LC_ALL: a few rows run a game in US English because it does not start otherwise). From the next start."))
+        // Windows language (upstream Madeira #567 by nekodesusan-prog and 3e7de77f by allen; BCDJapanese.c): the line
+        // env.MADEIRA_GAME_LOCALE in the game's own file; the bridge reads it at the next start. Only the languages whose font this
+        // build has (its fetch can fail).
+        let languages = Self.gameLocales
+        if !languages.isEmpty {
+            let profile = GameProfile(windowsPath: path)
+            settings.append(BCDGameSetting(id: "locale", title: "Windows language",
+                        kind: .choice([BCDGameChoice(value: "", label: "Automatic")] + languages),
+                        value: profile.get("env.MADEIRA_GAME_LOCALE") ?? (profile.get("env.MADEIRA_JAPANESE") == "1" ? "ja" : ""),
+                        defaultValue: "",
+                        note: "For a Japanese or Chinese game whose text comes out as boxes or garbled characters or overlaps, or that will not start: choose the language of the game's text. Windows then runs it with that system locale and code page and a font that answers to the language's Windows font names (MS Gothic, Meiryo, SimSun, Microsoft YaHei and others). Other games keep their own locale. For this game it replaces a locale its own settings or its list row set (env.LC_ALL: a few rows run a game in US English because it does not start otherwise). From the next start."))
         }
         settings += [
             Self.toggle("fastsync", "Fast synchronization", entry.fastSync ?? true, default: true,
@@ -453,9 +459,14 @@ import UniformTypeIdentifiers
         return BCDGameSettingGroup(id: "compat", title: "Compatibility", symbol: "cpu", settings: settings)
     }
 
-    /// The Japanese locale exists only in a build whose font fetch worked (tools/fetch-japanese-font.sh; BCDJapanese.c
-    /// bcd_japanese_font_in says the same to the bridge).
-    private static let japaneseFontBundled = Bundle.main.path(forResource: "NotoSansJP-Regular", ofType: "otf", inDirectory: "fonts-ja") != nil
+    /// The languages whose font is in this build (tools/fetch-japanese-font.sh, tools/fetch-chinese-font.sh; BCDJapanese.c
+    /// bcd_game_locale_font_in says the same to the bridge).
+    private static let gameLocales: [BCDGameChoice] = {
+        func bundled(_ font: String, _ folder: String) -> Bool { Bundle.main.path(forResource: font, ofType: "otf", inDirectory: folder) != nil }
+        return (bundled("NotoSansJP-Regular", "fonts-ja") ? [BCDGameChoice(value: "ja", label: "Japanese")] : [])
+            + (bundled("NotoSansSC-Regular", "fonts-zh") ? [BCDGameChoice(value: "zh-CN", label: "Chinese (Simplified)"),
+                                                            BCDGameChoice(value: "zh-TW", label: "Chinese (Traditional)")] : [])
+    }()
 
     // MARK: Controls and the screen during play
 
@@ -1230,7 +1241,9 @@ import UniformTypeIdentifiers
         case "nvidia": entry(for: game).map { LibraryPrefs.setNvidia(on, for: $0.windowsPath) }
         case "avx": entry(for: game).map { LibraryPrefs.setAVX(on, for: $0.windowsPath) }
         case "winevcrt": entry(for: game).map { LibraryPrefs.setWineVCRT(on, for: $0.windowsPath) }
-        case "japanese": setLine(game, "env.MADEIRA_JAPANESE", on ? "1" : "")   // Japanese locale (#567): a line in the game's own file
+        case "locale":   // Windows language: a line in the game's own file, which takes the place of env.MADEIRA_JAPANESE
+            setLine(game, "env.MADEIRA_JAPANESE", "")
+            setLine(game, "env.MADEIRA_GAME_LOCALE", value)
         case "x87": change(game) { $0.reducedX87 = on }
         case "cpus": change(game) { $0.cpuCount = Int(value).flatMap { $0 == 0 ? nil : $0 } }
         case "fastsync": change(game) { $0.fastSync = on }

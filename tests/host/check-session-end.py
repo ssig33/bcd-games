@@ -394,7 +394,7 @@ static int g_kk_cache_dir_set, g_kk_cache_size_set;   /* KosmicKrisp: bcd_vulkan
 int g_wineserver_desktop_shutdown;   /* the desktop Stop flag (WineServerBridge.m; native Duo interface): idle, so the session end runs as always */
 void wineserver_stop(void) { g_stops++; }
 static int g_japanese_ends;   /* round 660 (U2): the session end puts back LC_ALL and LANG as before the Japanese locale (BCDJapanese.c) */
-void bcd_japanese_session_end(void) { g_japanese_ends++; }
+void bcd_game_locale_session_end(void) { g_japanese_ends++; }
 void wine_session_note_launch_exit(int status);
 int wine_launched_exit_stuck(int32_t *code, double *seconds);
 void wine_session_abandon(void);

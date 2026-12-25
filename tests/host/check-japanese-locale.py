@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Copyright 2026 thebcd69 (BCD)
 # BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
-"""The Japanese locale for one game (env.MADEIRA_JAPANESE = 1; upstream Madeira #567 by nekodesusan-prog, in BCD's form:
-app/Madeira/BCDJapanese.c). Off by default; a game without the line must find the prefix and its environment exactly as before.
+# Modified for this fork 2026-12-26: the Chinese locales, with the cases of Madeira's check-game-locale.py (commit 3e7de77f, by allen).
+"""The Windows language of one game (env.MADEIRA_GAME_LOCALE = ja, zh-CN or zh-TW, or env.MADEIRA_JAPANESE = 1; upstream Madeira #567
+by nekodesusan-prog and 3e7de77f by allen, in BCD's form: app/Madeira/BCDJapanese.c). Off by default; a game without the line must find the prefix and its environment exactly as before.
 """
 from pathlib import Path
 import hashlib
@@ -40,16 +41,18 @@ HARNESS = r'''
 #include "BCDJapanese.h"
 static void say(const char *fmt, ...) { va_list a; va_start(a, fmt); vprintf(fmt, a); va_end(a); printf("\n"); }
 static void show(const char *n) { const char *v = getenv(n); printf("%s=%s\n", n, v ? v : "(unset)"); }
+/* 0: no language, 1: ja, else the language */
+static const char *id(const char *a) { return !strcmp(a, "0") ? NULL : !strcmp(a, "1") ? "ja" : a; }
 int main(int argc, char **argv)
 {
-    if (!strcmp(argv[1], "on")) { printf("on=%d\n", bcd_japanese_on()); return 0; }
-    if (!strcmp(argv[1], "prefix")) { int n = bcd_japanese_prefix(argv[2], argc > 4 ? argv[4] : NULL, atoi(argv[3]), say); printf("n=%d\n", n); return 0; }
+    if (!strcmp(argv[1], "on")) { const char *l = bcd_game_locale(); printf("on=%s\n", l ? l : "0"); return 0; }
+    if (!strcmp(argv[1], "prefix")) { int n = bcd_game_locale_prefix(argv[2], argc > 4 ? argv[4] : NULL, id(argv[3]), say); printf("n=%d\n", n); return 0; }
     if (!strcmp(argv[1], "env")) {
-        bcd_japanese_session_env(atoi(argv[2]), argc > 3 ? argv[3] : NULL, 1);
+        bcd_game_locale_session_env(id(argv[2]), argc > 3 ? argv[3] : NULL, 1);
         show("LC_ALL"); show("LANG"); show("MADEIRA_NLS_EXTRA");
-        bcd_japanese_session_end();
+        bcd_game_locale_session_end();
         printf("--end\n");
-        show("LC_ALL"); show("LANG"); show("MADEIRA_JAPANESE");
+        show("LC_ALL"); show("LANG"); show("MADEIRA_JAPANESE"); show("MADEIRA_GAME_LOCALE");
         return 0;
     }
     return 2;
@@ -66,7 +69,7 @@ else:
                            capture_output=True, text=True)
         check("BCDJapanese.c compiles on the host", b.returncode == 0, b.stderr[-2000:])
         if b.returncode == 0:
-            base = {k: v for k, v in os.environ.items() if k not in ("MADEIRA_JAPANESE", "MADEIRA_CFG_GAME", "MADEIRA_DOCS_DIR", "LC_ALL",
+            base = {k: v for k, v in os.environ.items() if k not in ("MADEIRA_JAPANESE", "MADEIRA_GAME_LOCALE", "MADEIRA_CFG_GAME", "MADEIRA_DOCS_DIR", "LC_ALL",
                                                                     "LANG", "MADEIRA_NLS_EXTRA", "CFFIXED_USER_HOME")}
             docs = t / "docs"
             docs.mkdir()
@@ -85,16 +88,26 @@ else:
             # which values turn it on
             check("unset everywhere: off", run("on") == "on=0\n")
             check("MADEIRA_JAPANESE=1: on; 0, true and 2: off",
-                  run("on", MADEIRA_JAPANESE="1") == "on=1\n" and all(run("on", MADEIRA_JAPANESE=v) == "on=0\n" for v in ("0", "true", "2")))
+                  run("on", MADEIRA_JAPANESE="1") == "on=ja\n" and all(run("on", MADEIRA_JAPANESE=v) == "on=0\n" for v in ("0", "true", "2")))
             (docs / "bcd.cfg").write_text("env.MADEIRA_JAPANESE = 1\n")
             game = t / "game.cfg"
             game.write_text("env.MADEIRA_JAPANESE = 0\n")
             check("bcd.cfg's line turns it on; the game's own file wins; the environment wins over both",
-                  run("on") == "on=1\n" and run("on", MADEIRA_CFG_GAME=str(game)) == "on=0\n"
-                  and run("on", MADEIRA_CFG_GAME=str(game), MADEIRA_JAPANESE="1") == "on=1\n")
+                  run("on") == "on=ja\n" and run("on", MADEIRA_CFG_GAME=str(game)) == "on=0\n"
+                  and run("on", MADEIRA_CFG_GAME=str(game), MADEIRA_JAPANESE="1") == "on=ja\n")
             (docs / "bcd.cfg").unlink()
             game.write_text("# a game\nenv.MADEIRA_JAPANESE = 1\n")
-            check("the game's own line alone turns it on", run("on", MADEIRA_CFG_GAME=str(game)) == "on=1\n")
+            check("the game's own line alone turns it on", run("on", MADEIRA_CFG_GAME=str(game)) == "on=ja\n")
+
+            def both(ja, locale):
+                (docs / "bcd.cfg").write_text(f"env.MADEIRA_JAPANESE = {ja}\nenv.MADEIRA_GAME_LOCALE = {locale}\n")
+                out = run("on")
+                (docs / "bcd.cfg").unlink()
+                return out
+            check("MADEIRA_GAME_LOCALE: ja, zh-CN and zh-TW in any case; anything else is no language",
+                  [run("on", MADEIRA_GAME_LOCALE=v) for v in ("ja", "ZH-cn", "zh-TW", "0", "fr")]
+                  == ["on=ja\n", "on=zh-CN\n", "on=zh-TW\n", "on=0\n", "on=0\n"])
+            check("MADEIRA_GAME_LOCALE wins over MADEIRA_JAPANESE, 0 included", both("1", "zh-TW") == "on=zh-TW\n" and both("1", "0") == "on=0\n")
 
             # a scratch prefix from the app's template
             with tarfile.open(APP / "prefix-template.tar.gz") as tf:
@@ -200,7 +213,7 @@ else:
             empty.mkdir()
             out = run("prefix", pfx, 1, empty)
             check("a build without BCD's font: no names, no link, no marker, and it says so",
-                  "n=0\n" in out and "is not in this build: the Japanese locale is off for this session" in out
+                  "n=0\n" in out and "is not in this build: the Windows language is not changed for this session" in out
                   and reg.read_bytes() == template and not font.is_symlink() and not marker.exists(), out)
             run("prefix", pfx, 1, res2)
             check("(a Japanese session with the font, for the next case)", marker.is_file() and font.is_symlink())
@@ -213,7 +226,7 @@ else:
             out = run("env", 1, res, MADEIRA_JAPANESE="1")
             check("on: LC_ALL and LANG ja_JP.UTF-8, MADEIRA_NLS_EXTRA=1; at the end LC_ALL, LANG and MADEIRA_JAPANESE unset",
                   out.split("--end\n")[0].endswith("LC_ALL=ja_JP.UTF-8\nLANG=ja_JP.UTF-8\nMADEIRA_NLS_EXTRA=1\n")
-                  and out.split("--end\n")[1] == "LC_ALL=(unset)\nLANG=(unset)\nMADEIRA_JAPANESE=(unset)\n", out)
+                  and out.split("--end\n")[1] == "LC_ALL=(unset)\nLANG=(unset)\nMADEIRA_JAPANESE=(unset)\nMADEIRA_GAME_LOCALE=(unset)\n", out)
             out = run("env", 1, res, LC_ALL="en_US.UTF-8", LANG="tr_TR.UTF-8")
             check("an English LC_ALL of the game's file is replaced for the session and put back after it, LANG too",
                   "LC_ALL=ja_JP.UTF-8\nLANG=ja_JP.UTF-8" in out and out.split("--end\n")[1].startswith("LC_ALL=en_US.UTF-8\nLANG=tr_TR.UTF-8\n"), out)
@@ -222,11 +235,43 @@ else:
                   and out.split("--end\n")[1].startswith("LC_ALL=ja_JP.SJIS\nLANG=(unset)\n"), out)
             out = run("env", 0, res, LC_ALL="en_US.UTF-8")
             check("off: the environment is not touched", out.startswith("LC_ALL=en_US.UTF-8\nLANG=(unset)\nMADEIRA_NLS_EXTRA=(unset)\n")
-                  and "[japanese]" not in out, out)
+                  and "[game-locale]" not in out, out)
             out = run("env", 1, empty, LC_ALL="en_US.UTF-8", MADEIRA_JAPANESE="1")
             check("on in a build without the font: the environment is not touched and the log says why",
-                  out.startswith("[japanese] env.MADEIRA_JAPANESE = 1, but fonts-ja/NotoSansJP-Regular.otf is not in this build: the locale is not changed\n"
+                  out.startswith("[game-locale] ja is chosen, but fonts-ja/NotoSansJP-Regular.otf is not in this build: the locale is not changed\n"
                                  "LC_ALL=en_US.UTF-8\nLANG=(unset)\nMADEIRA_NLS_EXTRA=(unset)\n"), out)
+
+            # the Chinese locales: one font, their own LC_ALL and code page, the same take-back
+            (res2 / "fonts-zh").mkdir()
+            (res2 / "fonts-zh/NotoSansSC-Regular.otf").write_bytes(b"OTTO-not-a-real-font")
+            zhfont = pfx / "drive_c/windows/Fonts/NotoSansSC-Regular.otf"
+            for loc, page, keep, other in (("zh-CN", 936, "zh_SG.UTF-8", "zh_TW.UTF-8"), ("zh-TW", 950, "zh_HK.UTF-8", "zh_CN.UTF-8")):
+                lc = loc.replace("-", "_") + ".UTF-8"
+                out = run("env", loc, res2, LC_ALL="en_US.UTF-8", MADEIRA_GAME_LOCALE=loc)
+                check(f"{loc}: LC_ALL and LANG {lc}, code page {page}, the extra tables; all put back at the end",
+                      f"code page {page}\nLC_ALL={lc}\nLANG={lc}\nMADEIRA_NLS_EXTRA=1\n" in out
+                      and out.split("--end\n")[1] == "LC_ALL=en_US.UTF-8\nLANG=(unset)\nMADEIRA_JAPANESE=(unset)\nMADEIRA_GAME_LOCALE=(unset)\n", out)
+                check(f"{loc}: {keep} of the game's own is kept, {other} is not",
+                      f"LC_ALL={keep}\n" in run("env", loc, res2, LC_ALL=keep) and f"LC_ALL={lc}\n" in run("env", loc, res2, LC_ALL=other))
+                check(f"{loc}: the bundle has code page {page}", (APP / f"nls/extra/c_{page}.nls").is_file())
+                reg.write_bytes(template)
+                out = run("prefix", pfx, loc, res2)
+                text = reg.read_text()
+                check(f"{loc}: 27 Chinese font names mapped onto Noto Sans SC, the font linked", "n=27\n" in out and zhfont.is_symlink()
+                      and text.count('"="Noto Sans SC"') == 27 and '"SimSun"="Noto Sans SC"' in text
+                      and '"\\x5fae\\x8f6f\\x96c5\\x9ed1"="Noto Sans SC"' in text and '"\\x65b0\\x7d30\\x660e\\x9ad4"="Noto Sans SC"' in text, out)
+                out = run("prefix", pfx, 0, res2)
+                check(f"{loc}: off after it, the prefix is as it was, byte for byte", "n=27\n" in out and reg.read_bytes() == template
+                      and listing() == before, out)
+            run("prefix", pfx, 1, res2)
+            out = run("prefix", pfx, "zh-CN", res2)
+            check("Chinese after Japanese: the Japanese font and names go, the Chinese ones come", "n=27\n" in out and zhfont.is_symlink()
+                  and not font.is_symlink() and "Noto Sans JP" not in reg.read_text(), out)
+            out = run("prefix", pfx, 0, res2)
+            check("... and off after both, the prefix is as it was, byte for byte", reg.read_bytes() == template and listing() == before, out)
+            out = run("prefix", pfx, "zh-CN", res)
+            check("Chinese in a build with the Japanese font only: nothing changes and it says so", "n=0\n" in out
+                  and "fonts-zh/NotoSansSC-Regular.otf is not in this build" in out and listing() == before, out)
 
 # ---- 2. the fetch script and the font itself
 real = next((p for p in (Path(os.environ["BCD_JAPANESE_FONT_TEST"]) if os.environ.get("BCD_JAPANESE_FONT_TEST") else None,
@@ -261,5 +306,5 @@ with tempfile.TemporaryDirectory(prefix="bcd-fetch-japanese-font-") as t:
     else:
         print("SKIP: the font is not on this machine (tools/fetch-japanese-font.sh, BCD_JAPANESE_FONT_TEST): its own checks did not run")
 
-print("FAILED: Japanese locale" if failures else "PASS: Japanese locale")
+print("FAILED: Windows language" if failures else "PASS: Windows language")
 sys.exit(1 if failures else 0)

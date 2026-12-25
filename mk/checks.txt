@@ -821,7 +821,7 @@ python3 tests/host/check-audio-capture.py
 ## Check the MIDI driver
 python3 tests/host/check-midi-driver.py
 
-## Check the Japanese locale
+## Check the Windows language of a game
 python3 tests/host/check-japanese-locale.py
 
 ## Check the MIDI synthesizer against Apple's
