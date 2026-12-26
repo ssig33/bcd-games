@@ -10,7 +10,7 @@ import Foundation
 /// ios_virtual_gpu_ids), AVX (FEX's CPUID leaf 1 ECX: Game details › AVX, or `env.MADEIRA_FEX_AVX` = 1 or 2) and the classic CPUID
 /// (`env.MADEIRA_FEX_CPUID_CLASSIC` = 1 or 2 sets DE and PSE in leaf 1 EDX: tools/patch-fex-ios-cpuid-classic.py; 2 also sets a bit of
 /// leaf 0x80000001, which the hash does not read). Plain values and rules, no
-/// engine type: tests/host/check-ea.py compiles this file with BCDGPUCards.swift. BCDEAMachineLive.swift reads a game's lines.
+/// engine type: tests/swift (EATests.swift) compiles this file with BCDGPUCards.swift. BCDEAMachineLive.swift reads a game's lines.
 enum BCDEAMachine {
     struct Choice: Equatable {
         var vendor: UInt16 = BCDGPUCards.apple

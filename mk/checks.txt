@@ -1785,9 +1785,6 @@ python3 tests/host/check-feedback-attach.py --require-swift
 ## Check check-itch
 python3 tests/host/check-itch.py --require-swift
 
-## Check check-ea
-python3 tests/host/check-ea.py --require-swift
-
 ## Check check-d3d12-fail-log
 python3 tests/host/check-d3d12-fail-log.py
 

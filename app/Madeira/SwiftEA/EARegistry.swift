@@ -4,7 +4,7 @@
 // Modified by BCD (thebcd69), 2026-11-05: taken from the registry-value writer of Madeira's DockInstallers.swift (SteamInstallValue,
 // SteamInstallRegistry.line/text/write, SteamInstallScripts.keys and .rewrite) under names of its own (EARegistryValue, EARegistry): BCD's
 // DockInstallers.swift has a Steam install-script registry writer of its own under the old names, and the EA code needs only this part.
-// Foundation only, so tests/host/check-ea.py compiles it on the Mac.
+// Foundation only, so tests/swift (EATests.swift) compiles it on the Mac.
 // Portions copyright 2026 ft7t8drgwf-wq: code taken from https://github.com/willfaust/Madeira (commit 89ff82a)
 // under GPL-3.0-or-later and modified for BCD in November 2026. See THIRD-PARTY-NOTICES.md.
 
