@@ -1,0 +1,1 @@
+../../../../app/Madeira/BCDCompatibilityCore.swift

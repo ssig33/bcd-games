@@ -1,0 +1,1 @@
+../../../../app/Madeira/AutoTuneRules.generated.swift
