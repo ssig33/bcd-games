@@ -71,7 +71,14 @@ Upstream was last read up to `f9bff57` (2026-12-14, after v0.81). Taken from it:
 
 ### Following upstream Wine, FEX-Emu and Mesa
 
-Last read: Wine up to 12.0-rc3; Mesa's `src/kosmickrisp` up to `31ffcd5c6` (2026-12-17). `bcd/kosmickrisp-playport` has 28 of its fixes on Mesa `b39d173c`.
+Last read:
+
+- Wine: up to 12.0-rc3 (`b59d71e796b` on `bcd/main`); all of it is taken.
+- FEX-Emu: up to `1a5f14aa0` (2026-12-24, after FEX-2612.1). The forks contain FEX-2612.1 (`89de35899`); nothing after it is taken.
+- Mesa: `src/kosmickrisp` up to `31ffcd5c6` (2026-12-25). `bcd/kosmickrisp-playport` has 28 of its fixes on Mesa `b39d173c`.
+- MoltenVK: at v1.4.2 (`db6602245`); the commits after it have not been reviewed.
+
+How to take changes, and what was decided:
 
 - Wine changes in files that `build/ntdll-unix`, `build/win32u-unix` or `build/wineserver` replace have to be made there too, as commits of this repository.
 - A Wine variant branch keeps its change as its last single commit: `build/wine12/profiles.py` reads the variant's files from it.
