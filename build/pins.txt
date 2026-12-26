@@ -23,7 +23,7 @@ wine-pe-ucrtbase-x64-math      wine                                   123eac517d
 wine-pe-win64-crt              wine                                   82ec571be2050241c345677bb8056a440286e1b4
 wine-pe-zero-mitigation-diag   wine                                   4bdf1ef718de5ce46b6bd0ef5db41947c3448289
 mesa-osmesa                    https://github.com/ssig33/bcd-mesa     5ea1021625dfe33b6a10c68ad1419e5aae423d6d
-mesa-kosmickrisp               https://github.com/ssig33/bcd-mesa     0e00dbe57d78d45a6c0dba6a47ec2a30d58cfc67
+mesa-kosmickrisp               https://github.com/ssig33/bcd-mesa     12c936ef1a78dbc68fdd139972303e9d343ed4e6
 moltenvk                       https://github.com/ssig33/bcd-moltenvk d06a04292b8fe131aa1e506ef5576efa8ea70084
 spirv-cross                    https://github.com/ssig33/bcd-spirv-cross 9132c9256a6e83ba7c7f6618b11b02ea200312fb
 luajit-stock                   https://github.com/ssig33/bcd-luajit   b5185362a6f1ad20b8cee51370bb92fa8f59eea9
