@@ -11,8 +11,8 @@ import Foundation
 /// game's build downloaded and installed into C:\Program Files\Epic Games\<game> by the shared content
 /// engine (BCDContentQueue; Epic's binary manifests and chunk files), the program as an ordinary library
 /// entry that Play starts with Epic's public arguments (no launcher in Wine, no secret crosses into the
-/// game), and uninstall. Engine-bound: BCD's interface reaches it only through BCDLiveStore
-/// (BCDLiveStoreEpic.swift).
+/// game), updates and repairs of an installed game (BCDEpicUpdate.swift), and uninstall. Engine-bound: BCD's
+/// interface reaches it only through BCDLiveStore (BCDLiveStoreEpic.swift).
 ///
 /// - `env.BCD_EPIC = 0` hides everything Epic (on by default; nothing is fetched before a sign-in).
 /// - `env.BCD_EPIC_INSTALL = 0` keeps the list and hides Install: installed Epic games stay ordinary
@@ -91,6 +91,14 @@ import Foundation
     /// Whether a library entry is an Epic game BCD installed: its launch gets the Epic session's switches (ContentView).
     func owns(entryID: UUID) -> Bool { installs.values.contains { $0.entryID == entryID } }
     @Published var refusals = BCDEpicRefusals()
+    /// The installed games Epic has another build of (looked for when a game's page opens).
+    @Published var updates = Set<String>()
+    /// When each installed game was last compared with Epic's current build.
+    var checked: [String: Date] = [:]
+    /// What the player asked of an installed game, until its job has a plan that says so.
+    var requested: [String: BCDEpicJobKind] = [:]
+    /// The chunks of a job's plan that the installed game's files hold (set when its plan is made, read for its options).
+    var local: [String: BCDContentLocal] = [:]
 
     // Milestone 2: a signed-in start (BCDEpicStart.swift).
     /// The question shown when a signed-in start could not be made (BCDEpicPromptModel holds what the screen shows).

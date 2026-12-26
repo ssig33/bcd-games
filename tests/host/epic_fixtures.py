@@ -368,6 +368,22 @@ def hostile_bodies(b):
     return {k: v for k, v in out.items() if v is not None}
 
 
+def next_build():
+    """The build after main_build(): a program and a pak with one new chunk each and the kept ones at other offsets, a file made of a
+    slice a removed file held, a new launch command."""
+    b = main_build()
+    program, pak = b.chunk(b.blob(300_000)), b.chunk(b.blob(250_000))
+    kept = [f for f in b.files if f["name"] not in ("Game/Binaries/Win64/Game.exe", "Game/Content/Paks/data.pak", "Game/Content/Extra/a.bin")]
+    b.files, b.expected = [], {}
+    b.file("Game/Binaries/Win64/Game.exe", [(0, 0, 400_000), (program, 0, 300_000), (2, 0, 123_457)], flags=4)
+    b.file("Game/Content/Paks/data.pak", [(3, 0, 300_000), (pak, 0, 250_000), (5, 0, 200_000)])
+    b.file("Game/Content/New/n.bin", [(6, 0, 50_000)])
+    for f in kept:
+        b.file(f["name"], f["pieces"], flags=f["flags"], symlink=f["symlink"], canonical=f["name"].replace("game/content", "Game/Content"))
+    b.command = "-fast"
+    return b
+
+
 def variant_builds():
     """The manifests the parser checks, by name (bytes), from the main build with one thing changed."""
     out = {}
@@ -403,6 +419,7 @@ def write_fixtures(work, cdn):
     # The CDN's builds (each under its own folder, as a game's item folder is).
     specs = {
         "main": lambda: main_build(),
+        "next": next_build,
         "body": lambda: (lambda b: (setattr(b, "size_mode", "body"), b)[1])(main_build(11)),
         "plus": lambda: (lambda b: (setattr(b, "size_mode", "plus"), b)[1])(main_build(12)),
         "badfile": lambda: (lambda b: (setattr(b, "bad_file_sha", "Game/Content/slice.bin"), b)[1])(main_build(13)),

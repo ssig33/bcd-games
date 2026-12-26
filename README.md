@@ -60,9 +60,9 @@ contributors (see [Credits](#credits)).
   downloads and updates, file checks, Steam Cloud saves, and the DLC you own: choose it
   before the install, add or remove it later on the game's page. Downloads keep going in
   the background.
-- **Epic Games Store** (new, early): sign in, install your Epic games and start them signed
-  in to your Epic account. BCD says before the install when a game cannot run (Easy
-  Anti-Cheat, another company's launcher).
+- **Epic Games Store** (new, early): sign in, install, update and repair your Epic games and
+  start them signed in to your Epic account. BCD says before the install when a game cannot
+  run (Easy Anti-Cheat, another company's launcher).
   If the first sign-in stops at a step on Epic's side (for example accepting a new privacy
   policy), sign in at epicgames.com in a browser, finish the step, then sign in to BCD again.
 - **GOG** (early): sign in, download and play your GOG games, with no launcher running

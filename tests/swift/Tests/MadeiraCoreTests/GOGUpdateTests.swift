@@ -91,14 +91,14 @@ struct GOGUpdateMatchTests {
         let link = folder.url.appendingPathComponent("link.bin")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: pak)
         #expect(!BCDGOGUpdate.matches(link, facts("link.bin", [a1, a2])))
-        #expect(BCDGOGUpdate.existing("link.bin", in: folder.url) == nil)
+        #expect(BCDContentFolder.existing("link.bin", in: folder.url) == nil)
     }
 
     @Test("an existing file is found in any letter case; a folder or a missing file is not")
     func existing() {
-        #expect(BCDGOGUpdate.existing("data/PAK.BIN", in: folder.url)?.lastPathComponent == "Pak.bin")
-        #expect(BCDGOGUpdate.existing("Data", in: folder.url) == nil)
-        #expect(BCDGOGUpdate.existing("Data/Missing.bin", in: folder.url) == nil)
+        #expect(BCDContentFolder.existing("data/PAK.BIN", in: folder.url)?.lastPathComponent == "Pak.bin")
+        #expect(BCDContentFolder.existing("Data", in: folder.url) == nil)
+        #expect(BCDContentFolder.existing("Data/Missing.bin", in: folder.url) == nil)
     }
 }
 
@@ -130,8 +130,8 @@ struct GOGUpdateMergeTests {
     @Test("files are replaced under the disk's spelling, added with their folders, removed; the staged files moved")
     func merge() throws {
         for (path, data) in new { try work.write(data, to: "stage/" + path) }
-        let merged = try BCDGOGUpdate.merge(plan(new), stage: stage, into: game, remove: ["gone.txt", "old/dead.dll", "not/there.txt"])
-        #expect(merged == BCDGOGUpdate.MergeResult(replaced: 1, added: 2, removed: 2))
+        let merged = try BCDContentFolder.merge(plan(new), stage: stage, into: game, remove: ["gone.txt", "old/dead.dll", "not/there.txt"])
+        #expect(merged == BCDContentFolder.MergeResult(replaced: 1, added: 2, removed: 2))
         // A listing shows the spelling: the Mac's disk ignores letter case.
         #expect(try FileManager.default.contentsOfDirectory(atPath: game.path).contains("Data"))
         #expect(try FileManager.default.contentsOfDirectory(atPath: game.appendingPathComponent("Data").path) == ["Pak.bin"])
@@ -147,14 +147,14 @@ struct GOGUpdateMergeTests {
     func clash() throws {
         try work.write("f", to: "Game/Blocker")
         try work.write("z", to: "stage/Blocker/inside.txt")
-        #expect(throws: BCDContentError.pathClash) { try BCDGOGUpdate.merge(plan([("Blocker/inside.txt", bytes("z"))]), stage: stage, into: game, remove: []) }
+        #expect(throws: BCDContentError.pathClash) { try BCDContentFolder.merge(plan([("Blocker/inside.txt", bytes("z"))]), stage: stage, into: game, remove: []) }
         #expect(try Data(contentsOf: game.appendingPathComponent("Blocker")) == bytes("f"))
     }
 
     @Test("a staged file that is not there is an error")
     func missing() throws {
         try work.makeFolder("stage")
-        #expect(throws: (any Error).self) { try BCDGOGUpdate.merge(plan(new), stage: stage, into: game, remove: []) }
+        #expect(throws: (any Error).self) { try BCDContentFolder.merge(plan(new), stage: stage, into: game, remove: []) }
     }
 }
 
@@ -375,7 +375,7 @@ extension GOGInstallDriveTests {
             #expect(finished.record.scripts == true)
             #expect(finished.record.bytes == updatedBytes)
             #expect(finished.record.play?.path == "Bin/Game.exe")
-            #expect(finished.merged == BCDGOGUpdate.MergeResult(replaced: 1, added: 2, removed: 1))
+            #expect(finished.merged == BCDContentFolder.MergeResult(replaced: 1, added: 2, removed: 1))
         }
         #expect(!exists(stage))
         #expect(!exists(game.appendingPathComponent("Gone.dll")))

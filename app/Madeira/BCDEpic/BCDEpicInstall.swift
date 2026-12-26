@@ -122,12 +122,7 @@ enum BCDEpicInstall {
         let folder = folderName(preferred: plan.folder, in: rootURL)
         let gameFolder = rootURL.appendingPathComponent(folder, isDirectory: true)
         try BCDContentEngine.commit(stage: stage, to: gameFolder)
-        if let pendingManifest, FileManager.default.fileExists(atPath: pendingManifest.path) {
-            let kept = manifestFile(info.app, base: base)
-            try? FileManager.default.createDirectory(at: kept.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? FileManager.default.removeItem(at: kept)
-            try? FileManager.default.moveItem(at: pendingManifest, to: kept)
-        }
+        keepManifest(pendingManifest, app: info.app, base: base)
         var record = BCDEpicInstallRecord(app: info.app, namespace: info.namespace, catalogItemId: info.catalogItemId, title: info.title,
                                           buildVersion: info.buildVersion, manifestHash: info.manifestHash, featureLevel: info.featureLevel,
                                           root: root, folder: folder, bytes: plan.totalBytes, launchPath: info.launchPath,
@@ -140,11 +135,54 @@ enum BCDEpicInstall {
         return record
     }
 
+    /// The manifest an install or an update was made from is kept beside the record: the next update compares with it.
+    private static func keepManifest(_ pending: URL?, app: String, base: URL) {
+        guard let pending, FileManager.default.fileExists(atPath: pending.path) else { return }
+        let kept = manifestFile(app, base: base)
+        try? FileManager.default.createDirectory(at: kept.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: kept)
+        try? FileManager.default.moveItem(at: pending, to: kept)
+    }
+
+    /// An update or a repair is done: the staged files go into the game's folder, the files the new build no longer has are removed,
+    /// and the record takes the new build. The record's arguments stay: they tell whether the library entry's are BCD's own. Off the
+    /// main thread.
+    static func finishUpdate(_ plan: BCDContentPlan, info: BCDEpicPlanInfo, pendingManifest: URL?, stage: URL, record: BCDEpicInstallRecord,
+                             base: URL) throws -> (record: BCDEpicInstallRecord, merged: BCDContentFolder.MergeResult) {
+        guard let gameFolder = record.hostFolder else { throw BCDContentError.driveUnavailable(record.root.drive) }
+        // The program must be among the new files or in the game already, before anything is replaced.
+        let program = BCDContentPaths.fold(info.launchPath)
+        guard plan.files.contains(where: { BCDContentPaths.fold($0.path) == program }) || BCDContentFolder.existing(info.launchPath, in: gameFolder) != nil else {
+            throw BCDContentError.refused("The update was downloaded, but the game's program (\(info.launchPath.split(separator: "/").last.map(String.init) ?? "")) isn't among its files.")
+        }
+        let merged = try BCDContentFolder.merge(plan, stage: stage, into: gameFolder, remove: info.removed ?? [])
+        keepManifest(pendingManifest, app: info.app, base: base)
+        var record = record
+        record.buildVersion = info.buildVersion
+        record.manifestHash = info.manifestHash
+        record.featureLevel = info.featureLevel
+        record.bytes = info.installBytes ?? plan.totalBytes
+        record.launchPath = BCDContentFolder.onDisk(info.launchPath, in: gameFolder, directory: false) ?? info.launchPath
+        record.launchCommand = info.launchCommand
+        record.extraCommand = info.extraCommand
+        record.deploymentID = info.deploymentID
+        record.canRunOffline = info.canRunOffline
+        record.eos = info.eos
+        record.prerequisiteNote = info.prerequisiteNote
+        record.ownershipToken = info.ownershipToken
+        record.exceptionID = info.exceptionID
+        try? FileManager.default.removeItem(at: stage)
+        BCDEpicLog.write("[epic-install] \(info.kind?.rawValue ?? "update") done app=\(BCDEpicLog.app(info.app)) replaced=\(merged.replaced) added=\(merged.added) removed=\(merged.removed)")
+        return (record, merged)
+    }
+
     // MARK: Records
 
     static func recordsFolder(_ base: URL) -> URL { base.appendingPathComponent("installs", isDirectory: true) }
     static func manifestFile(_ app: String, base: URL) -> URL { base.appendingPathComponent("manifests/\(app).manifest") }
     static func pendingInfoFile(_ app: String, base: URL) -> URL { base.appendingPathComponent("pending/\(app).json") }
+    /// Which chunks of an update's plan the game's files hold, kept so a paused update still copies them when it goes on.
+    static func pendingLocalFile(_ app: String, base: URL) -> URL { base.appendingPathComponent("pending/\(app).local.json") }
     static func pendingManifestFile(_ app: String, base: URL) -> URL { base.appendingPathComponent("pending/\(app).manifest") }
 
     static func loadRecords(_ base: URL) -> [String: BCDEpicInstallRecord] {

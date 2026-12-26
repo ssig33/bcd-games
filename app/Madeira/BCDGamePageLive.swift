@@ -179,11 +179,14 @@ import UniformTypeIdentifiers
                 // Build 632: Repair (every installed file compared with the build) and Update's download, which Stop only stops.
                 d.updating = BCDLiveStore.shared.gogUpdating(game.id)
                 d.canRepair = BCDGOG.enabled && BCDGOG.shared.signedIn && !d.updating
+            } else {
+                d.updating = BCDLiveStore.shared.epicUpdating(game.id)
+                d.canRepair = BCDLiveStore.shared.epicCanRepair && !d.updating
             }
             storeCloudDetails(game, entry, into: &d)   // build 632: another store's cloud saves (off until the player turns them on)
         } else if game.store == .itch || game.store == .ea || game.store == .amazon {   // madeira-bcd (Porthole port, item 13): Amazon's too
             // The same for an itch.io or EA game (BCDLiveStoreItch, BCDLiveStoreEA). The EA store checks every installed file against EA's
-            // current build (Check files); GOG's Repair is above (build 632), Epic and itch.io have no such check.
+            // current build (Check files); GOG's and Epic's Repair is above, itch.io has no such check.
             d.removal = .uninstall(frees: entry.folderBytes ?? game.size)
             if game.store == .ea { d.canRepair = BCDLiveStore.shared.eaCanRepair(game.id) }
         } else if !desktop {

@@ -347,7 +347,7 @@ server = None
 try:
     exe = work / "harness"
     sources = [str(FIX / "main.swift")] + [str(CONTENT / f) for f in ["BCDContentPlan.swift", "BCDContentCodec.swift", "BCDContentJournal.swift",
-                                                                       "BCDContentFetch.swift", "BCDContentEngine.swift", "BCDContentQueue.swift",
+                                                                       "BCDContentFetch.swift", "BCDContentEngine.swift", "BCDContentFolder.swift", "BCDContentQueue.swift",
                                                                        "BCDContentSecrets.swift"]] \
         + [str(GOG / f) for f in ["BCDGOGAuth.swift", "BCDGOGCatalog.swift", "BCDGOGContent.swift", "BCDGOGContentV1.swift", "BCDGOGInstall.swift",
                                   "GOGInstallScript.swift", "GOGSetup.swift", "BCDGOGUpdate.swift"]]

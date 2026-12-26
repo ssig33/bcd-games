@@ -369,7 +369,7 @@ extension BCDGOGContent {
         if let current {
             let meter = V1Meter(total: chosen.reduce(0) { $0 + $1.size })
             isCurrent = { facts in
-                guard let url = BCDGOGUpdate.existing(facts.path, in: current.folder) else { return false }
+                guard let url = BCDContentFolder.existing(facts.path, in: current.folder) else { return false }
                 return BCDGOGUpdate.matches(url, facts) { current.report(meter.add($0), meter.total) }
             }
         }

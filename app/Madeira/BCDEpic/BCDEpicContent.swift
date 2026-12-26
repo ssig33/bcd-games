@@ -84,6 +84,10 @@ struct BCDEpicPlanInfo: Codable, Equatable {
     var ownershipToken: Bool?
     /// The anti-cheat exception the build falls under (BCDEpicRules.antiCheatExceptions), by id.
     var exceptionID: String?
+    /// What the job is (nil: an install), the files an update removes and the game's size once it is done.
+    var kind: BCDEpicJobKind?
+    var removed: [String]?
+    var installBytes: Int64?
 }
 
 enum BCDEpicContent {
@@ -219,7 +223,12 @@ enum BCDEpicContent {
     /// number, then the rolling hash (16 digits) and the GUID (32 digits), upper-case hexadecimal.
     static func chunkPath(featureLevel: Int, _ chunk: BCDEpicManifest.Chunk) -> String {
         let directory = featureLevel >= 15 ? "ChunksV4" : featureLevel >= 6 ? "ChunksV3" : "ChunksV2"
-        return directory + "/" + String(format: "%02d", Int(chunk.group)) + "/" + String(format: "%016llX", chunk.rollingHash) + "_" + chunk.guid.hex + ".chunk"
+        return directory + "/" + String(format: "%02d", Int(chunk.group)) + "/" + chunkName(chunk)
+    }
+
+    /// The last part of a chunk's path: the same in every build that uses the chunk.
+    static func chunkName(_ chunk: BCDEpicManifest.Chunk) -> String {
+        String(format: "%016llX", chunk.rollingHash) + "_" + chunk.guid.hex + ".chunk"
     }
 
     /// A locator is what `chunkPath` makes: nothing else is ever appended to a CDN folder.
@@ -237,8 +246,10 @@ enum BCDEpicContent {
 
     /// The plan that installs `loaded`'s manifest into `folder`, and what it was made from. Throws
     /// BCDEpicRefused for a build BCD will not install (anti-cheat, no program). Symlinks are skipped (Windows
-    /// builds hold none); install tags are ignored (everything is installed).
-    static func plan(_ key: BCDContentKey, title: String, folder: String, loaded: Loaded, item: BCDEpicItem) async throws -> (plan: BCDContentPlan, info: BCDEpicPlanInfo) {
+    /// builds hold none); install tags are ignored (everything is installed). `delta`: an update or a repair of an installed
+    /// game, whose plan leaves out the files the game has right already.
+    static func plan(_ key: BCDContentKey, title: String, folder: String, loaded: Loaded, item: BCDEpicItem,
+                     delta: BCDEpicUpdate.Delta? = nil) async throws -> (plan: BCDContentPlan, info: BCDEpicPlanInfo) {
         let manifest = loaded.manifest
         let names = manifest.files.map(\.name)
         if let refusal = BCDEpicRules.manifestRefusal(files: names, launchExe: manifest.launchExe) { throw BCDEpicRefused(refusal) }
@@ -246,6 +257,7 @@ enum BCDEpicContent {
         var skipped = 0
         for file in manifest.files {
             if !file.symlinkTarget.isEmpty { skipped += 1; continue }
+            if let delta, delta.current[BCDEpicUpdate.fold(file.name)] != nil { continue }
             let digest = file.sha1.contains { $0 != 0 } ? BCDDigest(.sha1, file.sha1.map { String(format: "%02x", $0) }.joined()) : nil
             let index = try builder.addFile(file.name, size: file.size, digest: digest)
             var offset: Int64 = 0
@@ -264,10 +276,11 @@ enum BCDEpicContent {
         // The program: the manifest names it, and the plan spells its path (the device's files are case-sensitive).
         var launch = manifest.launchExe.replacingOccurrences(of: "\\", with: "/")
         while launch.hasPrefix("./") { launch.removeFirst(2) }
-        guard let spelled = plan.files.first(where: { BCDContentPaths.fold($0.path) == BCDContentPaths.fold(launch) })?.path else {
+        guard let spelled = plan.files.first(where: { BCDContentPaths.fold($0.path) == BCDContentPaths.fold(launch) })?.path
+                ?? delta?.current[BCDContentPaths.fold(launch)] else {
             throw BCDEpicRefused(.init(code: "no-program", message: "The program Epic names for this game isn't among its files."))
         }
-        let info = BCDEpicPlanInfo(app: key.id, namespace: item.namespace, catalogItemId: item.catalogItemId, title: title,
+        var info = BCDEpicPlanInfo(app: key.id, namespace: item.namespace, catalogItemId: item.catalogItemId, title: title,
                                    buildVersion: loaded.build.buildVersion, manifestHash: loaded.hash, featureLevel: manifest.featureLevel,
                                    launchPath: spelled, launchCommand: manifest.launchCommand, extraCommand: item.extraArguments ?? "",
                                    deploymentID: loaded.build.deploymentID, revision: loaded.build.revision, canRunOffline: item.canRunOffline,
@@ -275,10 +288,15 @@ enum BCDEpicContent {
                                    prerequisiteNote: BCDEpicRules.prerequisiteNote(name: manifest.prereqName, path: manifest.prereqPath),
                                    symlinksSkipped: skipped, ownershipToken: item.ownershipToken,
                                    exceptionID: BCDEpicRules.antiCheatException(files: names, launchExe: manifest.launchExe)?.id)
+        if let delta {
+            info.kind = delta.kind
+            info.removed = delta.removed
+            info.installBytes = plan.totalBytes + delta.currentBytes
+        }
         BCDEpicLog.write("[epic-install] plan app=\(BCDEpicLog.app(key.id)) level=\(manifest.featureLevel) files=\(plan.files.count) chunks=\(plan.chunks.count) "
                          + "download=\(plan.downloadBytes) install=\(plan.totalBytes) symlinks=\(skipped) eos=\(info.eos ? 1 : 0) "
                          + "prereq=\(info.prerequisiteNote == nil ? 0 : 1) deployment=\(info.deploymentID == nil ? 0 : 1) "
-                         + "exception=\(BCDEpicRules.sanitized(info.exceptionID ?? "none"))")
+                         + "exception=\(BCDEpicRules.sanitized(info.exceptionID ?? "none")) kind=\(info.kind?.rawValue ?? "install")")
         return (plan, info)
     }
 }

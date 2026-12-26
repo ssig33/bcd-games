@@ -12,9 +12,8 @@ import Glibc
 // Updating and repairing an installed GOG game, and DLC (build 632; docs/GOG.md "Updates, repair and DLC"). The shared
 // engine downloads a plan into a staging folder and commits it with one rename, which fits an install. An update or a
 // repair plans only the files the installed game lacks or has wrong (the delta), downloads them into the same kind of
-// staging folder, and then puts them into the game's folder one file at a time (a rename each, so a file is the old one or
-// the new one, never half), after the files the new build no longer has are removed. Foundation only (the host checks
-// compile it).
+// staging folder, and then puts them into the game's folder one file at a time (BCDContentFolder.merge), after which the
+// files the new build no longer has are removed. Foundation only (the host checks compile it).
 //
 // What decides whether a file is already right:
 // - an update: the installed build's depot manifests (their hashes are on the record) and the new build's say the file is
@@ -71,16 +70,6 @@ enum BCDGOGUpdate {
 
     // MARK: Reading the disk
 
-    /// The file at `relative` ('/'-separated, letter case free: the device's files are case-sensitive) under `folder`, when it is
-    /// a regular file; nil otherwise. Symbolic links are not followed.
-    static func existing(_ relative: String, in folder: URL) -> URL? {
-        guard let spelled = BCDGOGInstall.onDisk(relative, in: folder, directory: false) else { return nil }
-        let url = folder.appendingPathComponent(spelled)
-        var info = stat()
-        guard lstat(url.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG else { return nil }
-        return url
-    }
-
     /// Whether the file on the disk is what the manifest describes: its size, then every chunk's MD5 (one pass, read in 1 MiB
     /// pieces), or the whole-file digest when the chunks carry none. `progress` gets the bytes read.
     static func matches(_ url: URL, _ facts: BCDGOGFileFacts, progress: (Int64) -> Void = { _ in }) -> Bool {
@@ -119,55 +108,5 @@ enum BCDGOGUpdate {
             return feed(&hasher, facts.size) && hasher.finalize() == digest.hex
         }
         return false   // nothing to compare with: download it
-    }
-
-    // MARK: Putting the downloaded files into the game's folder
-
-    struct MergeResult: Equatable {
-        var replaced = 0
-        var added = 0
-        var removed = 0
-    }
-
-    /// The files of `plan` in `stage` go into `folder` (a rename each, over the file there, which is replaced atomically); the
-    /// files in `remove` ('/'-separated, the old build's, letter case free) are deleted from it. The device's spelling of a
-    /// folder or file that is already there is kept. Throws without touching the rest when a file cannot be placed.
-    static func merge(_ plan: BCDContentPlan, stage: URL, into folder: URL, remove: [String]) throws -> MergeResult {
-        let fm = FileManager.default
-        var result = MergeResult()
-        for file in plan.files {
-            let source = stage.appendingPathComponent(file.path)
-            var info = stat()
-            guard lstat(source.path, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG, Int64(info.st_size) == file.size else {
-                throw BCDContentError.io(ENOENT)
-            }
-            // The folders: each as the device already spells it, else as the plan does.
-            var directory = folder
-            let parts = file.path.split(separator: "/").map(String.init)
-            for part in parts.dropLast() {
-                let names = (try? fm.contentsOfDirectory(atPath: directory.path)) ?? []
-                let name = names.first { $0 == part } ?? names.first { $0.lowercased() == part.lowercased() } ?? part
-                directory = directory.appendingPathComponent(name, isDirectory: true)
-                var isDirectory: ObjCBool = false
-                if fm.fileExists(atPath: directory.path, isDirectory: &isDirectory) {
-                    guard isDirectory.boolValue else { throw BCDContentError.pathClash }
-                } else {
-                    try fm.createDirectory(at: directory, withIntermediateDirectories: false)
-                }
-            }
-            let last = parts[parts.count - 1]
-            let names = (try? fm.contentsOfDirectory(atPath: directory.path)) ?? []
-            let existing = names.first { $0 == last } ?? names.first { $0.lowercased() == last.lowercased() }
-            let target = directory.appendingPathComponent(existing ?? last)
-            var targetInfo = stat()
-            if lstat(target.path, &targetInfo) == 0, (targetInfo.st_mode & S_IFMT) == S_IFDIR { throw BCDContentError.pathClash }
-            guard rename(source.path, target.path) == 0 else { throw BCDContentError.io(errno) }
-            if existing == nil { result.added += 1 } else { result.replaced += 1 }
-        }
-        for path in remove {
-            guard let url = existing(path, in: folder) else { continue }
-            if (try? fm.removeItem(at: url)) != nil { result.removed += 1 }
-        }
-        return result
     }
 }
