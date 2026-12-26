@@ -1,0 +1,1 @@
+../../../../app/Madeira/BCDContent/BCDContentSecrets.swift

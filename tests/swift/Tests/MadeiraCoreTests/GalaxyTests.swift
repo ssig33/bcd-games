@@ -5,20 +5,23 @@
 // (https://github.com/willfaust/Madeira branch playport/gog, commit 9d6dad8 by intraducine:
 // app/Packages/GOGClient/Tests/GOGClientKitTests/GalaxyTests.swift). GPL-3.0-or-later with the Madeira Converter Exception, version 1,
 // as adopted by Playport (app/Madeira/legal/PLAYPORT.txt). See THIRD-PARTY-NOTICES.md.
-// Modified by BCD (thebcd69), 2026-11-14: it runs as a host check without the XCTest package (tests/host/gog-galaxy/bcd_main.swift has
-// the few XCT functions it calls and runs every test method; check-gog-galaxy.py compiles it with BCD's copy of the three Galaxy
-// files): ContentKit's Secret, Logger and ClientError are BCD's GalaxySecret, GalaxyLog and GalaxyError (a refusal is `.refused`, and
-// the "any other failure" case uses `.protocolChanged`, since BCD's GalaxyError has no transport case); GOG's desktop client ID is
-// BCDGOGAuth's; the redaction the token lines go through is BCD's (BCDContentLog.redact) instead of Playport's Redactor.
+// Modified by BCD (thebcd69), 2026-11-14: ContentKit's Secret, Logger and ClientError are BCD's GalaxySecret, GalaxyLog and GalaxyError
+// (a refusal is `.refused`, and the "any other failure" case uses `.protocolChanged`, since BCD's GalaxyError has no transport case);
+// GOG's desktop client ID is BCDGOGAuth's; the redaction the token lines go through is BCD's (BCDContentLog.redact) instead of Playport's
+// Redactor.
+// Modified for bcd-games, 2026-12-26: Swift Testing instead of XCTest; the socket tests wait on threads of their own.
 import Foundation
+import Testing
 #if canImport(Glibc)
 import Glibc
 #elseif canImport(Darwin)
 import Darwin
 #endif
+@testable import MadeiraCore
 
 /// The local Galaxy service (decision 0063): the wire, the service against fakes, the socket.
-final class GalaxyTests: XCTestCase {
+@Suite("GOG Galaxy: Playport's tests of the wire, the service and the socket")
+struct GalaxyTests {
     static let secret = String(repeating: "ab", count: 32)
     static let client = GOGGalaxyClient(clientID: "51234567890123456", clientSecret: GalaxySecret(secret))
     static let refreshToken = "game-refresh-" + String(repeating: "7", count: 40)
@@ -75,35 +78,36 @@ final class GalaxyTests: XCTestCase {
 
     // MARK: wire
 
-    func testAFrameRoundTripsAndWaitsForItsWholeBytes() throws {
+    @Test("a frame round-trips and waits for its whole bytes")
+    func aFrameRoundTripsAndWaitsForItsWholeBytes() throws {
         let f = GalaxyFrame(sort: 1, type: 3, oseq: 77, payload: [1, 2, 3])
         let bytes = f.encoded
-        XCTAssertNil(try GalaxyFrame.parse(Array(bytes.prefix(1))))
-        XCTAssertNil(try GalaxyFrame.parse(Array(bytes.dropLast())), "a frame short of its payload waits")
-        let (back, used) = try XCTUnwrap(try GalaxyFrame.parse(bytes + [9, 9]))
-        XCTAssertEqual(back, f)
-        XCTAssertEqual(used, bytes.count)
+        #expect(try GalaxyFrame.parse(Array(bytes.prefix(1))) == nil)
+        #expect(try GalaxyFrame.parse(Array(bytes.dropLast())) == nil, "a frame short of its payload waits")
+        let (back, used) = try #require(try GalaxyFrame.parse(bytes + [9, 9]))
+        #expect(back == f)
+        #expect(used == bytes.count)
         let r = f.reply(type: 4, status: .forbidden)
-        let (rb, _) = try XCTUnwrap(try GalaxyFrame.parse(r.encoded))
-        XCTAssertEqual(rb.rseq, 77)
-        XCTAssertEqual(rb.status, 403)
-        XCTAssertNil(f.reply(type: 4).status, "an OK reply leaves the status out")
+        let (rb, _) = try #require(try GalaxyFrame.parse(r.encoded))
+        #expect(rb.rseq == 77)
+        #expect(rb.status == 403)
+        #expect(f.reply(type: 4).status == nil, "an OK reply leaves the status out")
     }
 
-    func testAMalformedOrOversizedFrameIsRefused() {
-        XCTAssertThrowsError(try GalaxyFrame.parse([0, 0])) { XCTAssertEqual($0 as? GalaxyFrame.ParseError, .malformedHeader) }
-        XCTAssertThrowsError(try GalaxyFrame.parse([0, 2, 0xFF, 0xFF]))
+    @Test("a malformed or oversized frame is refused")
+    func aMalformedOrOversizedFrameIsRefused() {
+        #expect(throws: GalaxyFrame.ParseError.malformedHeader) { try GalaxyFrame.parse([0, 0]) }
+        #expect(throws: (any Error).self) { try GalaxyFrame.parse([0, 2, 0xFF, 0xFF]) }
         var h = GalaxyProto.Writer()
         h.uint(1, 1)
         h.uint(2, 3)
         h.uint(3, UInt64(GalaxyFrame.maxPayload + 1))
-        XCTAssertThrowsError(try GalaxyFrame.parse([0, UInt8(h.bytes.count)] + h.bytes)) {
-            XCTAssertEqual($0 as? GalaxyFrame.ParseError, .tooLarge(GalaxyFrame.maxPayload + 1))
-        }
-        XCTAssertThrowsError(try GalaxyProto.decode([0x0A, 0x05, 1]), "a length past the end")
+        #expect(throws: GalaxyFrame.ParseError.tooLarge(GalaxyFrame.maxPayload + 1)) { try GalaxyFrame.parse([0, UInt8(h.bytes.count)] + h.bytes) }
+        #expect(throws: (any Error).self, "a length past the end") { try GalaxyProto.decode([0x0A, 0x05, 1]) }
     }
 
-    func testFieldsRoundTripIncludingNegativeInt32AndFixedWidths() throws {
+    @Test("fields round-trip, including a negative int32 and fixed widths")
+    func fieldsRoundTripIncludingNegativeInt32AndFixedWidths() throws {
         var w = GalaxyProto.Writer()
         w.int(1, -5)
         w.fixed64(2, 0x0102_0304_0506_0708)
@@ -111,74 +115,79 @@ final class GalaxyTests: XCTestCase {
         w.string(4, "a")
         w.string(4, "b")
         let f = try GalaxyFields(w.bytes)
-        XCTAssertEqual(f.int32(1), -5)
-        XCTAssertEqual(f.fixed64(2), 0x0102_0304_0506_0708)
-        XCTAssertEqual(f.float(3), 1.5)
-        XCTAssertEqual(f.strings(4), ["a", "b"])
-        XCTAssertEqual(f.string(4), "b")
+        #expect(f.int32(1) == -5)
+        #expect(f.fixed64(2) == 0x0102_0304_0506_0708)
+        #expect(f.float(3) == 1.5)
+        #expect(f.strings(4) == ["a", "b"])
+        #expect(f.string(4) == "b")
     }
 
     // MARK: the service
 
-    func testAuthInfoForTheBuildsClientMintsOnceAndRepliesWithTheToken() async throws {
+    @Test("AUTH_INFO for the build's client mints once and replies with the token")
+    func authInfoForTheBuildsClientMintsOnceAndRepliesWithTheToken() async throws {
         let tokens = Tokens(), http = HTTP(), lines = Lines()
         http.replies["GET /users/\(Self.userID)"] = (200, #"{"id":"\#(Self.userID)","username":"Player"}"#)
         let s = service(tokens, http, lines)
         let out = await s.handle(authRequest())
-        XCTAssertEqual(out.count, 2)
-        XCTAssertEqual(out[0].type, 58, "the overlay state first")
-        XCTAssertEqual(try GalaxyFields(out[0].payload).uint(1), 0, "not supported")
-        XCTAssertNil(out[0].rseq)
-        XCTAssertEqual(out[1].type, 4)
-        XCTAssertEqual(out[1].rseq, 1)
-        XCTAssertNil(out[1].status)
+        #expect(out.count == 2)
+        #expect(out[0].type == 58, "the overlay state first")
+        #expect(try GalaxyFields(out[0].payload).uint(1) == 0, "not supported")
+        #expect(out[0].rseq == nil)
+        #expect(out[1].type == 4)
+        #expect(out[1].rseq == 1)
+        #expect(out[1].status == nil)
         let reply = try GalaxyFields(out[1].payload)
-        XCTAssertEqual(reply.string(1), Self.refreshToken)
-        XCTAssertEqual(reply.fixed64(3), 2 << 56 | Self.userID)
-        XCTAssertEqual(reply.string(4), "Player")
-        XCTAssertNil(http.calls.first?.bearer, "the user name is public: no token sent")
+        #expect(reply.string(1) == Self.refreshToken)
+        #expect(reply.fixed64(3) == 2 << 56 | Self.userID)
+        #expect(reply.string(4) == "Player")
+        #expect(http.calls.first?.bearer == nil, "the user name is public: no token sent")
         _ = await s.handle(authRequest(oseq: 2))
-        XCTAssertEqual(tokens.minted, 1, "one token per play")
+        #expect(tokens.minted == 1, "one token per play")
         let minted = await s.minted
-        XCTAssertTrue(minted)
-        XCTAssertFalse(lines.text.contains(Self.refreshToken))
-        XCTAssertFalse(lines.text.contains(Self.secret))
-        XCTAssertTrue(lines.text.contains("AUTH_INFO"))
+        #expect(minted)
+        #expect(!lines.text.contains(Self.refreshToken))
+        #expect(!lines.text.contains(Self.secret))
+        #expect(lines.text.contains("AUTH_INFO"))
     }
 
-    func testAuthInfoForAnotherClientOrGOGsOwnIsRefusedWithoutMinting() async throws {
+    @Test("AUTH_INFO for another client or GOG's own is refused without minting")
+    func authInfoForAnotherClientOrGOGsOwnIsRefusedWithoutMinting() async throws {
         let tokens = Tokens()
         let s = service(tokens)
         for f in [authRequest(id: "999"), authRequest(secret: String(repeating: "cd", count: 32)), authRequest(id: BCDGOGAuth.clientID)] {
             let out = await s.handle(f)
-            XCTAssertEqual(out.map(\.status), [403])
-            XCTAssertFalse(out[0].payload.contains(Array(Self.refreshToken.utf8)[0]))
+            #expect(out.map(\.status) == [403])
+            #expect(!out[0].payload.contains(Array(Self.refreshToken.utf8)[0]))
         }
-        XCTAssertEqual(tokens.minted, 0)
+        #expect(tokens.minted == 0)
     }
 
-    func testAuthInfoWhenGOGRefusesOrIsSignedOut() async throws {
+    @Test("AUTH_INFO when GOG refuses or is signed out")
+    func authInfoWhenGOGRefusesOrIsSignedOut() async throws {
         let tokens = Tokens()
         tokens.fail = .refused("GOG game token: HTTP 403")
         let out = await service(tokens).handle(authRequest())
-        XCTAssertEqual(out.map(\.status), [403])
+        #expect(out.map(\.status) == [403])
         tokens.fail = .notLoggedOn
         let out2 = await service(tokens).handle(authRequest())
-        XCTAssertEqual(out2.map(\.status), [401])
+        #expect(out2.map(\.status) == [401])
         tokens.fail = .protocolChanged("offline")
         let out3 = await service(tokens).handle(authRequest())
-        XCTAssertEqual(out3.map(\.status), [503])
+        #expect(out3.map(\.status) == [503])
     }
 
-    func testRequestsBeforeTheSignInAreRefused() async {
+    @Test("requests before the sign-in are refused")
+    func requestsBeforeTheSignInAreRefused() async {
         var w = GalaxyProto.Writer()
         w.fixed64(1, 2 << 56 | Self.userID)
         let out = await service().handle(GalaxyFrame(sort: 1, type: 23, oseq: 5, payload: w.bytes))
-        XCTAssertEqual(out.map(\.status), [401])
-        XCTAssertEqual(out.first?.type, 24)
+        #expect(out.map(\.status) == [401])
+        #expect(out.first?.type == 24)
     }
 
-    func testAchievementsComeFromGameplayWithTheGameAccessToken() async throws {
+    @Test("achievements come from gameplay.gog.com with the game's access token")
+    func achievementsComeFromGameplayWithTheGameAccessToken() async throws {
         let http = HTTP()
         http.replies["GET /clients/\(Self.client.clientID)/users/\(Self.userID)/achievements"] = (200, #"""
         {"total_count":2,"limit":1000,"page_token":"","achievements_mode":"all_visible","items":[
@@ -193,27 +202,28 @@ final class GalaxyTests: XCTestCase {
         var w = GalaxyProto.Writer()
         w.fixed64(1, 2 << 56 | Self.userID)
         let out = await s.handle(GalaxyFrame(sort: 1, type: 23, oseq: 6, payload: w.bytes))
-        XCTAssertEqual(out.count, 1)
-        XCTAssertEqual(out[0].type, 24)
-        XCTAssertNil(out[0].status)
-        let call = try XCTUnwrap(http.calls.last)
-        XCTAssertEqual(call.method, "GET")
-        XCTAssertEqual(call.bearer, Self.accessToken, "the game's access token, never the host's")
+        #expect(out.count == 1)
+        #expect(out[0].type == 24)
+        #expect(out[0].status == nil)
+        let call = try #require(http.calls.last)
+        #expect(call.method == "GET")
+        #expect(call.bearer == Self.accessToken, "the game's access token, never the host's")
         let f = try GalaxyFields(out[0].payload)
         let items = try f.fields.filter { $0.0 == 1 }.map { (_, v) -> GalaxyFields in
             guard case let .bytes(b) = v else { throw GalaxyProto.Malformed() }
             return try GalaxyFields(b)
         }
-        XCTAssertEqual(items.count, 2)
-        XCTAssertEqual(items[0].fixed64(1), 58123)
-        XCTAssertEqual(items[0].string(2), "FIRST")
-        XCTAssertNil(items[0].fixed32(8), "locked: no unlock time")
-        XCTAssertEqual(items[1].fixed32(8), 1_791_374_400)
-        XCTAssertEqual(items[1].bool(7), false)
-        XCTAssertEqual(f.string(3), "all_visible")
+        #expect(items.count == 2)
+        #expect(items[0].fixed64(1) == 58123)
+        #expect(items[0].string(2) == "FIRST")
+        #expect(items[0].fixed32(8) == nil, "locked: no unlock time")
+        #expect(items[1].fixed32(8) == 1_791_374_400)
+        #expect(items[1].bool(7) == false)
+        #expect(f.string(3) == "all_visible")
     }
 
-    func testStatsUnlocksAndTimePlayedCallGOGAsItsClientDoes() async throws {
+    @Test("statistics, unlocks and time played call GOG as its client does")
+    func statsUnlocksAndTimePlayedCallGOGAsItsClientDoes() async throws {
         let http = HTTP()
         let base = "/clients/\(Self.client.clientID)/users/\(Self.userID)"
         http.replies["GET \(base)/stats"] = (200, #"{"total_count":1,"items":[{"stat_id":"7","stat_key":"KILLS","type":"int","value":3,"min_value":0,"max_value":100,"increment_only":true,"window":null}]}"#)
@@ -221,41 +231,42 @@ final class GalaxyTests: XCTestCase {
         let s = service(Tokens(), http)
         _ = await s.handle(authRequest())
         let stats = await s.handle(GalaxyFrame(sort: 1, type: 15, oseq: 7))
-        let stat = try GalaxyFields(XCTUnwrap(try GalaxyFields(stats[0].payload).data(1)))
-        XCTAssertEqual(stat.fixed64(1), 7)
-        XCTAssertEqual(stat.uint(3), 1, "int")
-        XCTAssertEqual(stat.int32(5), 3)
-        XCTAssertEqual(stat.int32(12), 100)
-        XCTAssertEqual(stat.bool(15), true)
+        let stat = try GalaxyFields(try #require(try GalaxyFields(stats[0].payload).data(1)))
+        #expect(stat.fixed64(1) == 7)
+        #expect(stat.uint(3) == 1, "int")
+        #expect(stat.int32(5) == 3)
+        #expect(stat.int32(12) == 100)
+        #expect(stat.bool(15) == true)
 
         var u = GalaxyProto.Writer()
         u.fixed64(1, 7)
         u.uint(2, 1)
         u.int(4, 4)
         let upd = await s.handle(GalaxyFrame(sort: 1, type: 17, oseq: 8, payload: u.bytes))
-        XCTAssertEqual(upd.map(\.type), [18])
-        XCTAssertEqual(http.calls.last?.url.path, "\(base)/stats/7")
-        XCTAssertEqual(http.calls.last?.json?["value"] as? Int, 4)
+        #expect(upd.map(\.type) == [18])
+        #expect(http.calls.last?.url.path == "\(base)/stats/7")
+        #expect((http.calls.last?.json?["value"] as? Int) == 4)
 
         var a = GalaxyProto.Writer()
         a.fixed64(1, 58123)
         a.fixed32(2, 1_791_374_400)
         let unlock = await s.handle(GalaxyFrame(sort: 1, type: 25, oseq: 9, payload: a.bytes))
-        XCTAssertEqual(unlock.map(\.type), [26])
-        XCTAssertNil(unlock[0].status)
-        XCTAssertEqual(http.calls.last?.method, "POST")
-        XCTAssertEqual(http.calls.last?.url.path, "\(base)/achievements/58123")
-        XCTAssertEqual(http.calls.last?.json?["date_unlocked"] as? String, "2026-10-07T12:00:00+00:00")
+        #expect(unlock.map(\.type) == [26])
+        #expect(unlock[0].status == nil)
+        #expect(http.calls.last?.method == "POST")
+        #expect(http.calls.last?.url.path == "\(base)/achievements/58123")
+        #expect((http.calls.last?.json?["date_unlocked"] as? String) == "2026-10-07T12:00:00+00:00")
 
         var t = GalaxyProto.Writer()
         t.uint(1, Self.userID)
         let time = await s.handle(GalaxyFrame(sort: 1, type: 43, oseq: 10, payload: t.bytes))
-        XCTAssertEqual(try GalaxyFields(time[0].payload).uint(1), 3600)
+        #expect(try GalaxyFields(time[0].payload).uint(1) == 3600)
         let summary = await s.summary
-        XCTAssertTrue(summary.contains("UNLOCK_USER_ACHIEVEMENT 1"), summary)
+        #expect(summary.contains("UNLOCK_USER_ACHIEVEMENT 1"), "\(summary)")
     }
 
-    func testLeaderboardsAndAScoreThatDoesNotImprove() async throws {
+    @Test("leaderboards, and a score that does not improve")
+    func leaderboardsAndAScoreThatDoesNotImprove() async throws {
         let http = HTTP()
         let c = "/clients/\(Self.client.clientID)"
         http.replies["GET \(c)/leaderboards"] = (200, #"{"items":[{"id":"11","key":"TIME","name":"Best time","sort_method":"asc","display_type":"milliseconds"}]}"#)
@@ -264,60 +275,63 @@ final class GalaxyTests: XCTestCase {
         let s = service(Tokens(), http)
         _ = await s.handle(authRequest())
         let boards = await s.handle(GalaxyFrame(sort: 1, type: 31, oseq: 2))
-        let b = try GalaxyFields(XCTUnwrap(try GalaxyFields(boards[0].payload).data(1)))
-        XCTAssertEqual(b.fixed64(1), 11)
-        XCTAssertEqual(b.uint(4), 1)
-        XCTAssertEqual(b.uint(5), 3)
+        let b = try GalaxyFields(try #require(try GalaxyFields(boards[0].payload).data(1)))
+        #expect(b.fixed64(1) == 11)
+        #expect(b.uint(4) == 1)
+        #expect(b.uint(5) == 3)
         var g = GalaxyProto.Writer()
         g.fixed64(1, 11)
         g.uint(2, 0)
         g.uint(3, 10)
         let entries = await s.handle(GalaxyFrame(sort: 1, type: 33, oseq: 3, payload: g.bytes))
-        XCTAssertEqual(entries[0].type, 36)
-        XCTAssertEqual(http.calls.last?.url.query, "range_start=0&range_end=10")
+        #expect(entries[0].type == 36)
+        #expect(http.calls.last?.url.query == "range_start=0&range_end=10")
         let ef = try GalaxyFields(entries[0].payload)
-        let e = try GalaxyFields(XCTUnwrap(ef.data(1)))
-        XCTAssertEqual(e.fixed64(3), 2 << 56 | Self.userID)
-        XCTAssertEqual(e.data(4), [1, 2])
-        XCTAssertEqual(ef.uint(2), 5)
+        let e = try GalaxyFields(try #require(ef.data(1)))
+        #expect(e.fixed64(3) == 2 << 56 | Self.userID)
+        #expect(e.data(4) == [1, 2])
+        #expect(ef.uint(2) == 5)
         var sc = GalaxyProto.Writer()
         sc.fixed64(1, 11)
         sc.int(2, 800)
         sc.bool(3, false)
         let set = await s.handle(GalaxyFrame(sort: 1, type: 37, oseq: 4, payload: sc.bytes))
-        XCTAssertEqual(set.map(\.status), [409])
+        #expect(set.map(\.status) == [409])
     }
 
-    func testAnExpiringAccessTokenIsRefreshedAtTheGamesClient() async throws {
+    @Test("an expiring access token is refreshed at the game's client")
+    func anExpiringAccessTokenIsRefreshedAtTheGamesClient() async throws {
         let tokens = Tokens(), http = HTTP()
         tokens.expiresIn = 60
         let s = service(tokens, http)
         _ = await s.handle(authRequest())
         _ = await s.handle(GalaxyFrame(sort: 1, type: 15, oseq: 2))
-        XCTAssertEqual(tokens.refreshed, 1)
-        XCTAssertEqual(http.calls.last?.bearer, "refreshed-access")
+        #expect(tokens.refreshed == 1)
+        #expect(http.calls.last?.bearer == "refreshed-access")
     }
 
-    func testUnknownMessagesGetNotImplementedAndNotificationsNothing() async {
+    @Test("unknown messages get NOT_IMPLEMENTED and notifications nothing")
+    func unknownMessagesGetNotImplementedAndNotificationsNothing() async {
         let s = service()
         let out = await s.handle(GalaxyFrame(sort: 1, type: 21, oseq: 3))
-        XCTAssertEqual(out.map(\.status), [401], "global stats need the sign-in first")
+        #expect(out.map(\.status) == [401], "global stats need the sign-in first")
         let other = await s.handle(GalaxyFrame(sort: 1, type: 99, oseq: 4))
-        XCTAssertEqual(other.map(\.status), [501])
+        #expect(other.map(\.status) == [501])
         let note = await s.handle(GalaxyFrame(sort: 1, type: 99))
-        XCTAssertTrue(note.isEmpty)
+        #expect(note.isEmpty)
         let overlay = await s.handle(GalaxyFrame(sort: 3, type: 1, oseq: 5))
-        XCTAssertEqual(overlay.map(\.status), [501])
+        #expect(overlay.map(\.status) == [501])
         var t = GalaxyProto.Writer()
         t.string(1, "topic")
         let sub = await s.handle(GalaxyFrame(sort: 2, type: 3, oseq: 6, payload: t.bytes))
-        XCTAssertEqual(sub.map(\.type), [4])
-        XCTAssertEqual(try? GalaxyFields(sub[0].payload).string(1), "topic")
+        #expect(sub.map(\.type) == [4])
+        #expect((try? GalaxyFields(sub[0].payload).string(1)) == "topic")
         let lib = await s.handle(GalaxyFrame(sort: 1, type: 1, oseq: 7))
-        XCTAssertEqual(try? GalaxyFields(lib[0].payload).uint(2), 2, "no peer library: UPDATE_FAILED")
+        #expect((try? GalaxyFields(lib[0].payload).uint(2)) == 2, "no peer library: UPDATE_FAILED")
     }
 
-    func testTheGameTokenGrantAndTheTokensStayOutOfLogs() {
+    @Test("the game token grant and the tokens stay out of logs")
+    func theGameTokenGrantAndTheTokensStayOutOfLogs() {
         let lines = [
             "GET https://auth.gog.com/token?client_id=1&client_secret=\(Self.secret)&grant_type=refresh_token&refresh_token=\(Self.refreshToken)",
             #"{"access_token":"\#(Self.accessToken)","refresh_token":"\#(Self.refreshToken)"}"#,
@@ -325,15 +339,24 @@ final class GalaxyTests: XCTestCase {
         ]
         for l in lines {
             let s = BCDContentLog.redact(l)
-            XCTAssertFalse(s.contains(Self.refreshToken), s)
-            XCTAssertFalse(s.contains(Self.secret), s)
-            XCTAssertFalse(s.contains(Self.accessToken), s)
+            #expect(!s.contains(Self.refreshToken), "\(s)")
+            #expect(!s.contains(Self.secret), "\(s)")
+            #expect(!s.contains(Self.accessToken), "\(s)")
         }
     }
 
     // MARK: the socket
 
-    func dial(_ port: UInt16) throws -> Int32 {
+    struct SocketFailure: Error { let text: String }
+
+    /// Runs `body`, which waits on a socket, on a thread of its own: the service answers on the threads the tests share.
+    func onItsOwnThread<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {
+        try await withCheckedThrowingContinuation { done in
+            Thread.detachNewThread { done.resume(with: Result { try body() }) }
+        }
+    }
+
+    static func dial(_ port: UInt16) throws -> Int32 {
         #if canImport(Glibc)
         let fd = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
         #else
@@ -346,8 +369,8 @@ final class GalaxyTests: XCTestCase {
         let rc = withUnsafePointer(to: &addr) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
-        guard rc == 0 else { throw GalaxyTestFailure("connect errno \(errno)") }
-        var tv = timeval(tv_sec: 5, tv_usec: 0)
+        guard rc == 0 else { throw SocketFailure(text: "connect errno \(errno)") }
+        var tv = timeval(tv_sec: 30, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         return fd
     }
@@ -361,50 +384,57 @@ final class GalaxyTests: XCTestCase {
                 return (l, port)
             } catch {}
         }
-        throw GalaxyTestFailure("no free port")
+        throw SocketFailure(text: "no free port")
     }
 
-    func testTheSocketAnswersAFrameSplitAcrossWritesAndAPortInUseIsReported() throws {
+    @Test("the socket answers a frame split across writes, and a port in use is reported")
+    func theSocketAnswersAFrameSplitAcrossWritesAndAPortInUseIsReported() async throws {
         let (l, port) = try listener(service())
         defer { l.stop() }
-        XCTAssertThrowsError(try GalaxyListener(service: service(), log: .silent, port: port).start()) {
-            XCTAssertEqual("\($0)", "127.0.0.1 port in use")
-        }
-        let fd = try dial(port)
-        defer { close(fd) }
+        #expect {
+            try GalaxyListener(service: service(), log: .silent, port: port).start()
+        } throws: { "\($0)" == "127.0.0.1 port in use" }
         let bytes = authRequest(oseq: 9).encoded
-        _ = bytes.prefix(3).withUnsafeBytes { send(fd, $0.baseAddress, $0.count, 0) }
-        usleep(50_000)
-        _ = bytes.dropFirst(3).withUnsafeBytes { send(fd, $0.baseAddress, $0.count, 0) }
-        var got: [UInt8] = []
-        var frames: [GalaxyFrame] = []
-        var chunk = [UInt8](repeating: 0, count: 4096)
-        while frames.count < 2 {
-            let n = chunk.withUnsafeMutableBytes { recv(fd, $0.baseAddress, $0.count, 0) }
-            guard n > 0 else { break }
-            got += chunk[0..<n]
-            while let (f, used) = try GalaxyFrame.parse(got) {
-                frames.append(f)
-                got.removeFirst(used)
+        let frames = try await onItsOwnThread {
+            let fd = try Self.dial(port)
+            defer { close(fd) }
+            _ = bytes.prefix(3).withUnsafeBytes { send(fd, $0.baseAddress, $0.count, 0) }
+            usleep(50_000)
+            _ = bytes.dropFirst(3).withUnsafeBytes { send(fd, $0.baseAddress, $0.count, 0) }
+            var got: [UInt8] = []
+            var frames: [GalaxyFrame] = []
+            var chunk = [UInt8](repeating: 0, count: 4096)
+            while frames.count < 2 {
+                let n = chunk.withUnsafeMutableBytes { recv(fd, $0.baseAddress, $0.count, 0) }
+                guard n > 0 else { break }
+                got += chunk[0..<n]
+                while let (f, used) = try GalaxyFrame.parse(got) {
+                    frames.append(f)
+                    got.removeFirst(used)
+                }
             }
+            return frames
         }
-        XCTAssertEqual(frames.map(\.type), [58, 4])
-        XCTAssertEqual(frames.last?.rseq, 9)
+        #expect(frames.map(\.type) == [58, 4])
+        #expect(frames.last?.rseq == 9)
     }
 
-    func testAnOversizedFrameEndsTheConnection() throws {
+    @Test("an oversized frame ends the connection")
+    func anOversizedFrameEndsTheConnection() async throws {
         let (l, port) = try listener(service())
         defer { l.stop() }
-        let fd = try dial(port)
-        defer { close(fd) }
         var h = GalaxyProto.Writer()
         h.uint(1, 1)
         h.uint(2, 3)
         h.uint(3, UInt64(GalaxyFrame.maxPayload + 1))
         let bytes = [0, UInt8(h.bytes.count)] + h.bytes
-        _ = bytes.withUnsafeBytes { send(fd, $0.baseAddress, $0.count, 0) }
-        var b = [UInt8](repeating: 0, count: 16)
-        let n = b.withUnsafeMutableBytes { recv(fd, $0.baseAddress, $0.count, 0) }
-        XCTAssertEqual(n, 0, "closed by the service")
+        let n = try await onItsOwnThread {
+            let fd = try Self.dial(port)
+            defer { close(fd) }
+            _ = bytes.withUnsafeBytes { send(fd, $0.baseAddress, $0.count, 0) }
+            var b = [UInt8](repeating: 0, count: 16)
+            return b.withUnsafeMutableBytes { recv(fd, $0.baseAddress, $0.count, 0) }
+        }
+        #expect(n == 0, "closed by the service")
     }
 }

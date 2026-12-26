@@ -1,0 +1,1 @@
+../../../../app/Madeira/BCDGOG/BCDGOGCatalog.swift
