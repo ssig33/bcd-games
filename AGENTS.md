@@ -43,7 +43,7 @@ Notes for people and agents working on this repository: what it is, how it is ma
 
 ### Submodule forks
 
-- Wine: upstream source is imported whole as one commit ("Import upstream Wine 12.0-rc2 (sha256 …)") and the iOS changes are applied on top. BCD 0.1.1023 moved from the Wine 11 based `madeira-lgpl` branch to Wine 12.0-rc2.
+- Wine: upstream source is imported whole as one commit ("Import upstream Wine 12.0-rc2 (sha256 …)") and the iOS changes are applied on top. BCD 0.1.1023 moved from the Wine 11 based `madeira-lgpl` branch to Wine 12.0-rc2; the commits of 12.0-rc3 are on top of it, one by one.
 - FEX-Emu: a new branch per upstream release (`ios-port-2607`, then `ios-port-2612`), keeping upstream history.
 - BCD also changed sources at build time with about 270 patch scripts (`tools/patch-*.py`) and patch series. Here each of those changes is a commit in a fork: on `bcd/main` when the shipped build used it, on a variant branch when only one variant DLL did. Make a change as a commit in the fork, then move the pin (the submodule, or the commit in `build/pins.txt`).
 - Each submodule fork has a `LICENSE-MADEIRA.md` recording where changes came from.
@@ -71,14 +71,20 @@ Upstream was last read up to `f9bff57` (2026-12-14, after v0.81). Taken from it:
 
 ### Following upstream Wine, FEX-Emu and Mesa
 
+Last read: Wine up to 12.0-rc3; Mesa's `src/kosmickrisp` up to `31ffcd5c6` (2026-12-17). `bcd/kosmickrisp-playport` has 28 of its fixes on Mesa `b39d173c`.
+
+- Wine changes in files that `build/ntdll-unix`, `build/win32u-unix` or `build/wineserver` replace have to be made there too, as commits of this repository.
+- A Wine variant branch keeps its change as its last single commit: `build/wine12/profiles.py` reads the variant's files from it.
+- KosmicKrisp has its own geometry shaders and image view layouts here (the Playport authors'), so upstream's geometry shader series (`69f345710` and what follows it) is not needed, and fixes to that code are adapted by hand. Not taken: the barrier rework (`e06eb32f0`, `2768560fc`, `674c54fd7`, `8a48e5faf`), which conflicts with the Playport authors' code; `e3f10eabb`, for input attachment intrinsics the base does not have; the macOS 26 workarounds.
+- FEX-Emu `74270a77e` is not needed: nothing here calls `BTCpuSuspendLocalThread`.
 - When taking an upstream commit into a fork (`bcd-wine`, `bcd-fex`, `bcd-mesa`), make one commit per upstream commit, keep its author and author date, and add `(cherry picked from commit <full hash> of <repository>)`: `wine/wine` (gitlab.winehq.org), `FEX-Emu/FEX` (github.com) or `mesa/mesa` (gitlab.freedesktop.org).
 - When the patch does not apply, make the same change by hand and keep the author and that line all the same. When only a part was taken, say which.
 
 ### Following Madeira
 
-Upstream (`willfaust/Madeira`) was last read up to `f19336c` (2026-12-24, 0.3.6). BCD had ported v0.2.0 (`5fda6a0`) and later pull requests by hand; `THIRD-PARTY-NOTICES.md` ("Code from Madeira after BCD's fork") records everything taken.
+Upstream (`willfaust/Madeira`) was last read up to `d7b30a3` (2026-12-25). BCD had ported v0.2.0 (`5fda6a0`) and later pull requests by hand; `THIRD-PARTY-NOTICES.md` ("Code from Madeira after BCD's fork") records everything taken.
 
-- Pick changes; do not merge. Both sides changed the same files, upstream's Wine is 11.x (ours is 12.0-rc2), and since 0.3.0 upstream publishes large squashed commits, so one commit often holds several unrelated changes: take the part that is wanted.
+- Pick changes; do not merge. Both sides changed the same files, upstream's Wine is 11.x (ours is 12.0-rc3), and since 0.3.0 upstream publishes large squashed commits, so one commit often holds several unrelated changes: take the part that is wanted.
 - Compare the code before porting. A change can already be here under another commit, in a fork's branch or as BCD's own version, and a patch that applies cleanly does not show that it is missing.
 - Import one change at a time, one commit each. The message says what the change does and names the Madeira commit with its full hash:
   - upstream's code: keep the author and add `(cherry picked from commit <hash> of willfaust/Madeira)`; when only a part was taken, say which;
@@ -89,7 +95,7 @@ Upstream (`willfaust/Madeira`) was last read up to `f19336c` (2026-12-24, 0.3.6)
 - Give switches read only in a variant branch an entry in `build/tools/gen-config-catalog.py`.
 - Record what was taken in `THIRD-PARTY-NOTICES.md` and copy it to `app/Madeira/legal/THIRD-PARTY-NOTICES.md`.
 
-Decided on so far, up to `f19336c`:
+Decided on so far, up to `d7b30a3`:
 
 | Madeira commit | Decision |
 | --- | --- |
@@ -101,6 +107,14 @@ Decided on so far, up to `f19336c`:
 | `da5e45d`, `f80b1a6`, `401a927`, `10df6a1`, `1e3d800`, `d2548fe`, `d0cd68c` | not needed: what matters here is present |
 | `8b52c18` | not needed: the failure cannot occur here |
 | `bf21695` | not taken: not worth its cost |
+| `b621466`, `129e72c`, `b1d5366`, `82d0fd7`, `f5b7e7a`, `bade8a1`, `4adaa8b` | taken: Windows Media files through the WM reader, compressed samples, video decoded ahead (`MADEIRA_WG_VIDEO_AHEAD`, off by default) |
+| `049b03b` | taken: ASF and MPEG-1/2 files, their video decoded in software |
+| `d37013f` | taken: `MADEIRA_DXVA2_RENDER_TARGET` (off by default), on the Wine fork's `bcd/main` |
+| `3e7de77`, `0e6e259` | taken: Windows language per game (`MADEIRA_GAME_LOCALE`) and the Chinese font |
+| `4e539c6`, `a70ad47` | taken: recommended settings for Aokana and Senren*Banka |
+| `08a78ff` | not needed: this fork has its own WMV decoder (`winegstreamer_wmv_ios.c`) |
+| `10e42fc`, `988912e` | not taken: short names for existing switches, one of which (`MADEIRA_D3D11_NO_VIDEO_DEVICE`) needs a DXMT change that is not here |
+| `7d5a565`, `930ff77` | not needed: this fork has its own iPhone Duo layout |
 
 ### Compatibility work
 
