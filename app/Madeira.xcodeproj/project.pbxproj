@@ -87,6 +87,7 @@
 		A1000C06 /* BCDContent/BCDContentBackground.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000C06 /* BCDContentBackground.swift */; };
 		A1000C07 /* BCDContent/BCDContentSecrets.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000C07 /* BCDContentSecrets.swift */; };
 		A1000C08 /* BCDContent/BCDWebSignIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000C08 /* BCDWebSignIn.swift */; };
+		A1000E56 /* BCDContent/BCDContentFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000E56 /* BCDContentFolder.swift */; };
 		A1000C09 /* BCDGOG/BCDGOGAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000C09 /* BCDGOGAuth.swift */; };
 		A1000C0A /* BCDGOG/BCDGOGCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000C0A /* BCDGOGCatalog.swift */; };
 		A1000C0B /* BCDGOG/BCDGOGContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000C0B /* BCDGOGContent.swift */; };
@@ -621,6 +622,7 @@
 		A2000C06 /* BCDContentBackground.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDContent/BCDContentBackground.swift"; sourceTree = "<group>"; };
 		A2000C07 /* BCDContentSecrets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDContent/BCDContentSecrets.swift"; sourceTree = "<group>"; };
 		A2000C08 /* BCDWebSignIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDContent/BCDWebSignIn.swift"; sourceTree = "<group>"; };
+		A2000E56 /* BCDContentFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDContent/BCDContentFolder.swift"; sourceTree = "<group>"; };
 		A2000C09 /* BCDGOGAuth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDGOG/BCDGOGAuth.swift"; sourceTree = "<group>"; };
 		A2000C0A /* BCDGOGCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDGOG/BCDGOGCatalog.swift"; sourceTree = "<group>"; };
 		A2000C0B /* BCDGOGContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDGOG/BCDGOGContent.swift"; sourceTree = "<group>"; };
@@ -1235,6 +1237,7 @@
 				A2000C06 /* BCDContentBackground.swift */,
 				A2000C07 /* BCDContentSecrets.swift */,
 				A2000C08 /* BCDWebSignIn.swift */,
+				A2000E56 /* BCDContentFolder.swift */,
 				A2000C09 /* BCDGOGAuth.swift */,
 				A2000C0A /* BCDGOGCatalog.swift */,
 				A2000C0B /* BCDGOGContent.swift */,
@@ -1960,6 +1963,7 @@
 				A1000C06 /* BCDContent/BCDContentBackground.swift in Sources */,
 				A1000C07 /* BCDContent/BCDContentSecrets.swift in Sources */,
 				A1000C08 /* BCDContent/BCDWebSignIn.swift in Sources */,
+				A1000E56 /* BCDContent/BCDContentFolder.swift in Sources */,
 				A1000C09 /* BCDGOG/BCDGOGAuth.swift in Sources */,
 				A1000C0A /* BCDGOG/BCDGOGCatalog.swift in Sources */,
 				A1000C0B /* BCDGOG/BCDGOGContent.swift in Sources */,

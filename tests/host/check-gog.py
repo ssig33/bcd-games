@@ -46,7 +46,7 @@ def check(cond, what, detail=""):
 HOST_FILES = ["BCDGOGAuth.swift", "BCDGOGCatalog.swift", "BCDGOGContent.swift", "BCDGOGInstall.swift", "GOGInstallScript.swift", "GOGSetup.swift", "BCDGOGUpdate.swift",
               "BCDGOGContentV1.swift"]
 CONTENT_HOST_FILES = ["BCDContentPlan.swift", "BCDContentCodec.swift", "BCDContentJournal.swift", "BCDContentFetch.swift",
-                      "BCDContentEngine.swift", "BCDContentQueue.swift", "BCDContentSecrets.swift"]
+                      "BCDContentEngine.swift", "BCDContentFolder.swift", "BCDContentQueue.swift", "BCDContentSecrets.swift"]
 
 # ---- the Swift harness ----------------------------------------------------------------------
 HARNESS = r'''
@@ -527,9 +527,9 @@ func installPhase(_ fx: Fixture, containers: Bool, name: String) async {
         check(loaded == [record.productID: record], "\(name): the record reads back; one with an unsafe folder is ignored")
         result([("folder", record.folder)])
         // Letter case and the clash rule.
-        check(BCDGOGInstall.onDisk("bin/GAME.EXE", in: drive.appendingPathComponent("GOG Games/Test Game (GOG)"), directory: false) == "Bin/Game.exe"
-              && BCDGOGInstall.onDisk("bin", in: drive.appendingPathComponent("GOG Games/Test Game (GOG)"), directory: false) == nil
-              && BCDGOGInstall.onDisk("missing.exe", in: drive.appendingPathComponent("GOG Games/Test Game (GOG)"), directory: false) == nil,
+        check(BCDContentFolder.onDisk("bin/GAME.EXE", in: drive.appendingPathComponent("GOG Games/Test Game (GOG)"), directory: false) == "Bin/Game.exe"
+              && BCDContentFolder.onDisk("bin", in: drive.appendingPathComponent("GOG Games/Test Game (GOG)"), directory: false) == nil
+              && BCDContentFolder.onDisk("missing.exe", in: drive.appendingPathComponent("GOG Games/Test Game (GOG)"), directory: false) == nil,
               "\(name): paths are matched without case, files apart from folders")
         check(BCDGOGInstall.folderName(preferred: "Test Game", in: drive.appendingPathComponent("GOG Games")) == "Test Game (GOG 2)",
               "\(name): a second clash numbers the folder")

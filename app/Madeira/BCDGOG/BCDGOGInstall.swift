@@ -84,28 +84,6 @@ enum BCDGOGInstall {
         return names.first { $0.lowercased() == wanted }.map { folder.appendingPathComponent($0) }
     }
 
-    /// A Windows-cased relative path as the device spells it: the device's files are case-sensitive
-    /// and the build's info file may spell a folder differently from its manifest. nil when it is
-    /// not there.
-    static func onDisk(_ relative: String, in folder: URL, directory: Bool) -> String? {
-        guard !relative.isEmpty else { return directory ? "" : nil }
-        var spelled: [String] = []
-        var at = folder
-        let pieces = relative.split(separator: "/").map(String.init)
-        for (i, piece) in pieces.enumerated() {
-            let names = (try? FileManager.default.contentsOfDirectory(atPath: at.path)) ?? []
-            guard let name = names.first(where: { $0 == piece }) ?? names.first(where: { $0.lowercased() == piece.lowercased() }) else {
-                return nil
-            }
-            spelled.append(name)
-            at = at.appendingPathComponent(name)
-            var isDirectory: ObjCBool = false
-            guard FileManager.default.fileExists(atPath: at.path, isDirectory: &isDirectory),
-                  isDirectory.boolValue == (i < pieces.count - 1 || directory) else { return nil }
-        }
-        return spelled.joined(separator: "/")
-    }
-
     /// The install folder's name: the build's own, then "<name> (GOG)", "(GOG 2)", ... when a folder
     /// of that name is already there.
     static func folderName(preferred: String, in root: URL) -> String {
@@ -143,9 +121,9 @@ enum BCDGOGInstall {
                                          play: nil, entryID: nil, installed: now, scripts: true,
                                          setup: info.setup, setupNotes: info.setupNotes, dlc: info.dlc)
         if let file = infoFile(in: gameFolder, productID: plan.key.id), let data = try? Data(contentsOf: file),
-           var play = try? playTask(fromInfo: data), let program = onDisk(play.path, in: gameFolder, directory: false) {
+           var play = try? playTask(fromInfo: data), let program = BCDContentFolder.onDisk(play.path, in: gameFolder, directory: false) {
             play.path = program
-            play.workingDirectory = onDisk(play.workingDirectory, in: gameFolder, directory: true) ?? ""
+            play.workingDirectory = BCDContentFolder.onDisk(play.workingDirectory, in: gameFolder, directory: true) ?? ""
             record.play = play
         }
         BCDContentLog.write("[gog-install] installed product=\(plan.key.id) files=\(plan.files.count) bytes=\(plan.totalBytes) " +
@@ -155,14 +133,14 @@ enum BCDGOGInstall {
 
     // MARK: Updates and repairs
 
-    /// An update or a repair is done: the downloaded files in `stage` go into the game's folder (BCDGOGUpdate.merge: a rename each, the
+    /// An update or a repair is done: the downloaded files in `stage` go into the game's folder (BCDContentFolder.merge: a rename each, the
     /// files the new build no longer has removed), and the record takes the new build: its id and version, depots, DLC, size,
     /// redistributables and the script mark (the game is now installed with them in mind). The play task is read again from the build's
     /// own info file; the one the record had stays when the new build names none that is on the disk. Off the main thread.
     static func finishUpdate(_ plan: BCDContentPlan, info: BCDGOGPlanInfo, stage: URL, record: BCDGOGInstallRecord)
-        throws -> (record: BCDGOGInstallRecord, merged: BCDGOGUpdate.MergeResult) {
+        throws -> (record: BCDGOGInstallRecord, merged: BCDContentFolder.MergeResult) {
         guard let gameFolder = record.hostFolder else { throw BCDContentError.driveUnavailable(record.root.drive) }
-        let merged = try BCDGOGUpdate.merge(plan, stage: stage, into: gameFolder, remove: info.removed ?? [])
+        let merged = try BCDContentFolder.merge(plan, stage: stage, into: gameFolder, remove: info.removed ?? [])
         var record = record
         record.buildID = info.buildID
         record.versionName = info.version
@@ -174,9 +152,9 @@ enum BCDGOGInstall {
         record.dlc = info.dlc ?? record.dlc
         if info.setup != nil { record.setup = info.setup; record.setupNotes = info.setupNotes }
         if let file = infoFile(in: gameFolder, productID: record.productID), let data = try? Data(contentsOf: file),
-           var play = try? playTask(fromInfo: data), let program = onDisk(play.path, in: gameFolder, directory: false) {
+           var play = try? playTask(fromInfo: data), let program = BCDContentFolder.onDisk(play.path, in: gameFolder, directory: false) {
             play.path = program
-            play.workingDirectory = onDisk(play.workingDirectory, in: gameFolder, directory: true) ?? ""
+            play.workingDirectory = BCDContentFolder.onDisk(play.workingDirectory, in: gameFolder, directory: true) ?? ""
             record.play = play
         }
         try? FileManager.default.removeItem(at: stage)

@@ -517,7 +517,7 @@ enum BCDGOGContent {
             let meter = Meter(total: chosen.reduce(0) { $0 + $1.size })
             let oldMap = old
             isCurrent = { facts in
-                guard let url = BCDGOGUpdate.existing(facts.path, in: current.folder) else { return false }
+                guard let url = BCDContentFolder.existing(facts.path, in: current.folder) else { return false }
                 if let known = oldMap?[BCDContentPaths.fold(facts.path)], let before = known, let after = facts.identity {
                     var info = stat()
                     return before == after && lstat(url.path, &info) == 0 && Int64(info.st_size) == facts.size   // the same in both builds: the disk is not read
