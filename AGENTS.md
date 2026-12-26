@@ -195,7 +195,7 @@ make check
 
 - `mk/checks.txt` holds the checks, one `## <name>` block of shell commands each. `mk/check.py` runs them in parallel after `mk/env.sh` (logs in `build/logs/check/NNN.log`).
 - `mk/check-tools.sh` runs first and makes what the checks need besides the build: ffmpeg, LLVM 15 and dxc for the Mac, winedump, the Wine Mono archive, and two Docker images. `bcd-host-wine` (`tests/host/wine`) is Wine for arm64 Linux with FEX and runs x86-64 and ARM64EC Windows code (`tests/host/host_wine.py`); `bcd-host-amd64` (`tests/host/amd64`) is x86-64 Linux.
-- `tests/swift` is a Swift package that tests plain Swift files of the app on the Mac with Swift Testing. To test a file that compiles without the rest of the app, add a symbolic link to it in `tests/swift/Sources/MadeiraCore` and its tests in `tests/swift/Tests/MadeiraCoreTests`; `mk/checks.txt` needs no new entry. `Sources/MadeiraMidi` builds the MIDI driver and synthesizer of `build/ntdll-unix` (C and Objective-C) for `Tests/MadeiraMidiTests`.
+- `tests/swift` is a Swift package that tests plain Swift files of the app on the Mac with Swift Testing. To test a file that compiles without the rest of the app, add a symbolic link to it in `tests/swift/Sources/MadeiraCore` and its tests in `tests/swift/Tests/MadeiraCoreTests`; `mk/checks.txt` needs no new entry. `Sources/MadeiraWinios` builds `app/Madeira/Winios/WiniosGamepad.c`. `Sources/MadeiraMidi` builds the MIDI driver and synthesizer of `build/ntdll-unix` (C and Objective-C) for `Tests/MadeiraMidiTests`.
 - Some checks need the archived app (`make build` first). Tests that read sources read the submodules and the worktrees in `build/src`.
 
 ### Prebuilt seed

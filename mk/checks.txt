@@ -953,9 +953,6 @@ python3 tests/host/check-sched-hints.py
 ## Check the cloud page's list of waiting saves
 python3 tests/host/check-cloud-pending.py
 
-## Check the controller-as-keys rule for games without controller support
-python3 tests/host/check-pad-auto.py
-
 ## Check floating sticks and the extra built-in touch layouts
 python3 tests/host/check-touch-floating.py
 

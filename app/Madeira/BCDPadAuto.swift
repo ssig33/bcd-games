@@ -8,7 +8,7 @@ import Foundation
 
 // A game that never asks for a controller (an experiment; a game's own line `pad-auto = 1`, off by default). Plain values: the two
 // rules and the words. BCDPadAutoLive.swift reads the engine's count of controller reads and switches the mode; nothing here does, so
-// the preview build and tests/host/bcd_pad_auto_checks.swift use this file as it is.
+// the preview build and tests/swift/Tests/MadeiraCoreTests/PadAutoTests.swift use this file as it is.
 
 /// Decides, while a game runs, whether the physical controller should reach it as an Xbox pad or as keyboard and mouse.
 ///
