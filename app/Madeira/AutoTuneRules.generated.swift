@@ -1450,8 +1450,7 @@ enum AutoTuneBuiltInRules {
    "half-life-2-2026-10-20 (TCKWZY, iPad16,3, iOS 18.5)",
    "Duck Game QDH12X (iPhone13,1, iOS 18.6): [x18-emul3] #1 pc=0x3ffac10a8 = libwow64fex base 0x3ffac0000 + _CRT_INIT+0xa8",
    "pes2013 4GQK0Y, 853B78, 7Y599P, B39EXN, KF01JG, TYAKAG; Dead Space DVXWGA, E05X42; Stick Fight KDY8E6; Terraria 9VGQVC; Yume Nikki E69NBH; You Have 10 Seconds TTHVRF; speed.exe BFRJ1Z; S67X5G",
-   "docs/research/ios18-2026-10-18/runtime.md section 3.4 (PE images may execute in place on iOS 18)",
-   "tests/host/check-wow-cpu-pool.py (build 576)"
+   "docs/research/ios18-2026-10-18/runtime.md section 3.4 (PE images may execute in place on iOS 18)"
   ],
   "fixedIn": 576,
   "id": "wow64-thread-map-uninitialised",
@@ -34851,7 +34850,7 @@ enum AutoTuneBuiltInRules {
    "exited-early"
   ],
   "priority": 2,
-  "reason": "The game needs Vulkan, which was off for it. The line turns on KosmicKrisp, BCD's Vulkan driver for iOS 26 and a Metal 4 GPU (it also has the draw-indirect-count feature the game asks for); on an older iOS or GPU the log says why it stays off."
+  "reason": "The game needs Vulkan, which was off for it. The line turns on KosmicKrisp, BCD's Vulkan driver for a Metal 4 GPU (it also has the draw-indirect-count feature the game asks for); on an older GPU the log says why it stays off."
  },
  {
   "all": [
@@ -34889,7 +34888,7 @@ enum AutoTuneBuiltInRules {
    "exited-early"
   ],
   "priority": 2,
-  "reason": "The game needs a Vulkan feature (draw-indirect-count) that MoltenVK does not have; KosmicKrisp (iOS 26, a Metal 4 GPU) has it. On an older iOS or GPU the log says why KosmicKrisp stays off."
+  "reason": "The game needs a Vulkan feature (draw-indirect-count) that MoltenVK does not have; KosmicKrisp (a Metal 4 GPU) has it. On an older GPU the log says why KosmicKrisp stays off."
  },
  {
   "all": [
