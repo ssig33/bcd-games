@@ -840,9 +840,8 @@ RULES = [
         # PE view, so the loader's call to the entry point ran in place (log: [x18-emul3] pc = module base + 0x10a8, in
         # _CRT_INIT): DllMainCRTStartup, `__main` and every global constructor initialised the PE view's .data/.bss, while
         # wow64.dll called BTCpuProcessInit/BTCpuThreadInit in the module's POOL copy (made before the entry ran) with its
-        # zeroed .bss. From build 576 build/ntdll-unix/virtual_ios.c takes EXEC back from that view when the pool copy
-        # exists ([wow-cpu-pool], env.MADEIRA_WOW_CPU_POOL_ONLY = 0 restores the old behaviour; tests/host/check-wow-cpu-pool.py),
-        # so the entry point and the constructors run in the pool copy as on iOS 27. The xtajit.dll built by CI also
+        # zeroed .bss. iOS 27, the oldest iOS BCD supports, never grants EXEC on that view, so the entry point and the
+        # constructors run in the pool copy. The xtajit.dll built by CI also
         # carries a safety net (tools/patch-fex-ios-wow-threads-ctor.py, applied by tools/build-xtajit-wow64.sh): it
         # constructs the map if it still finds it zero and logs "[wow64-ctor]" lines with the map's state. No config line
         # changes any of it.
@@ -864,8 +863,7 @@ RULES = [
                      "Duck Game QDH12X (iPhone13,1, iOS 18.6): [x18-emul3] #1 pc=0x3ffac10a8 = libwow64fex base 0x3ffac0000 + _CRT_INIT+0xa8",
                      "pes2013 4GQK0Y, 853B78, 7Y599P, B39EXN, KF01JG, TYAKAG; Dead Space DVXWGA, E05X42; Stick Fight KDY8E6; "
                      "Terraria 9VGQVC; Yume Nikki E69NBH; You Have 10 Seconds TTHVRF; speed.exe BFRJ1Z; S67X5G",
-                     "docs/research/ios18-2026-10-18/runtime.md section 3.4 (PE images may execute in place on iOS 18)",
-                     "tests/host/check-wow-cpu-pool.py (build 576)"],
+                     "docs/research/ios18-2026-10-18/runtime.md section 3.4 (PE images may execute in place on iOS 18)"],
     },
     {
         "id": "pool-section-reach-clamp-image-copy",
@@ -15807,12 +15805,12 @@ RULES = [
         # Round 668 (G2 S1, merge N011; Enshrouded 7Q88YK, YR90JP, build 665, iOS 27): a Vulkan-only game started with no vulkan line, so the
         # loader found no driver ("vkCreateInstance failed with error 'VK_ERROR_INCOMPATIBLE_DRIVER'") and the game stopped on its own
         # "Graphics_DriverTooOld". The game also needs draw-indirect-count, which MoltenVK lacks (PNJPSK, the rule below), so the line is
-        # KosmicKrisp; where KosmicKrisp cannot run (iOS before 26, no Metal 4 GPU) the engine leaves Vulkan off and its log line says why.
+        # KosmicKrisp; where KosmicKrisp cannot run (no Metal 4 GPU) the engine leaves Vulkan off and its log line says why.
         # The enshrouded row (v1, build 668) carries the line; this rule is for a game file written before it.
         "all": [s("[guest-log]", "vkCreateInstance failed with error 'VK_ERROR_INCOMPATIBLE_DRIVER'"), s("FATAL ERROR: Graphics_DriverTooOld")],
         "none": [s("[game-cfg]", "vulkan = ")],
-        "reason": "The game needs Vulkan, which was off for it. The line turns on KosmicKrisp, BCD's Vulkan driver for iOS 26 and a Metal 4 "
-                  "GPU (it also has the draw-indirect-count feature the game asks for); on an older iOS or GPU the log says why it stays off.",
+        "reason": "The game needs Vulkan, which was off for it. The line turns on KosmicKrisp, BCD's Vulkan driver for a Metal 4 "
+                  "GPU (it also has the draw-indirect-count feature the game asks for); on an older GPU the log says why it stays off.",
         "evidence": ["enshrouded-vulkan-off-7q88yk-2026-11-16 (Send Log 7Q88YK, build 665; also YR90JP)"],
     },
     {
@@ -15827,8 +15825,8 @@ RULES = [
         "all": [s("[guest-log]", "skipping device because 'drawIndirectCount' is not supported"),
                 s("FATAL ERROR: Graphics_NoCompatibleDeviceFound")],
         "none": [s("[game-cfg]", "vulkan = kosmickrisp")],
-        "reason": "The game needs a Vulkan feature (draw-indirect-count) that MoltenVK does not have; KosmicKrisp (iOS 26, a Metal 4 GPU) "
-                  "has it. On an older iOS or GPU the log says why KosmicKrisp stays off.",
+        "reason": "The game needs a Vulkan feature (draw-indirect-count) that MoltenVK does not have; KosmicKrisp (a Metal 4 GPU) "
+                  "has it. On an older GPU the log says why KosmicKrisp stays off.",
         "evidence": ["enshrouded-moltenvk-indirect-count-pnjpsk-2026-11-16 (Send Log PNJPSK, build 665)"],
     },
     {

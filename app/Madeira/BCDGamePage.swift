@@ -512,7 +512,7 @@ struct BCDGameDetails: Equatable {
     /// The lookup behind `dlcOffer` is still running (Install waits for it), or failed (Install does not wait or ask).
     var dlcCheck: BCDDLCCheck = .none
 
-    /// Check and repair files for this game: what the backend offers (a Steam game BCD downloaded, a GOG game BCD installed).
+    /// Check and repair files for this game: what the backend offers (a Steam game BCD downloaded, a GOG, Epic or EA game BCD installed).
     func offersRepair(_ game: BCDGame?) -> Bool { canRepair }
 
     func setting(_ id: String) -> (group: BCDGameSettingGroup, setting: BCDGameSetting)? {
@@ -2973,7 +2973,7 @@ private struct BCDGameOptionsList: View {
         }
         if d.offersRepair(game) {
             rows.append(BCDGameRow(id: "repair", title: "Check and repair files", symbol: "wrench.and.screwdriver",
-                                   detail: "Compares every file with \(game?.store == .ea ? "EA's current build" : "Steam") and downloads what's missing or changed.",
+                                   detail: "Compares every file with \(game?.store == .ea ? "EA's current build" : (game?.store ?? .steam).title) and downloads what's missing or changed.",
                                    run: request(.repair)))
         }
         if d.report {
