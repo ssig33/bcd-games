@@ -54,9 +54,8 @@ import Foundation
     /// Installed games GOG has an update for (a newer build, or owned DLC the game lacks), found when a game's page opened.
     @Published private(set) var updates: [String: BCDGOGContent.Available] = [:]
     private var checked: [String: Date] = [:]
-    /// What the next plan of an installed game's job is (set by update() and repair(), kept until the job is done or cancelled; a
-    /// job that outlived the app is read from its pending file).
-    private var requested: [String: BCDGOGJobKind] = [:]
+    /// What the next plan of an installed game's job is (set by update() and repair(), kept until the job is done or cancelled).
+    private lazy var requested = BCDContentRequests<BCDGOGJobKind>(file: BCDGOG.folder.appendingPathComponent("requested.json"))
 
     let store = "gog"
     let storeTitle = "GOG"
@@ -459,7 +458,7 @@ import Foundation
 
     func blocker(_ key: BCDContentKey) -> String? {
         if !signedIn { return BCDGOGError.signedOut.errorDescription }
-        // An installed game's update or repair is allowed (asked for just now, or found in the job's pending file after a restart).
+        // An installed game's update or repair is allowed (asked for, or found in the job's pending file).
         if installs[key.id] != nil, requested[key.id] == nil, (pending(key.id)?.kind ?? .install) == .install { return "This game is already installed." }
         return nil
     }
