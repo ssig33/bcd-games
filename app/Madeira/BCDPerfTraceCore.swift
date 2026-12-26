@@ -8,7 +8,7 @@ import Foundation
 // what happened; the trace says how the game was doing meanwhile (frame rate, the worst frame of each second, the CPU, the memory iOS
 // still allowed, the heat), so "it slowed down after twenty minutes" and "it was fine until the memory ran out" can be told apart
 // without anyone having watched a HUD. Plain values and rules only: nothing here touches the engine or UIKit, and
-// tests/host/check-bcd-perftrace.py compiles this file alone. The sampler is BCDPerfTraceLive.swift.
+// tests/swift/Tests/MadeiraCoreTests/PerfTraceTests.swift tests this file. The sampler is BCDPerfTraceLive.swift.
 //
 // The file (one per session, named after the session log's inode, in Documents/logs/traces) is CSV:
 //
