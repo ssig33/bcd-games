@@ -965,9 +965,6 @@ python3 tests/host/check-touch-floating.py
 ## Check auto-tune's ask before trying a fix
 python3 tests/host/check-autotune-ask.py
 
-## Check the in-app explanations
-python3 tests/host/check-bcd-explain.py
-
 ## Check the experimental Amazon Games store
 python3 tests/host/check-amazon.py
 
