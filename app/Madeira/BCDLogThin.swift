@@ -12,7 +12,7 @@ import Foundation
 // the rest do. With the switch on, a log of 1.5 MB or more is sent with the first 150 lines of each kind and one in 40 after that; the
 // app's own timestamped lines, BCD's measurement and verdict lines, the first 300 and the last 400 lines of the log, and every 5th line
 // that names a failure are kept whole, and a note at the top says what was left out. The log on the device is not changed. Off, or
-// for a smaller log, Send Log sends the log as it always did. Foundation only: tests/host/check-log-thin.py compiles this file alone.
+// for a smaller log, Send Log sends the log as it always did. Foundation only: tests/swift/Tests/MadeiraCoreTests/LogThinTests.swift.
 
 struct BCDLogThinner {
     static let firstPerKind = 150
