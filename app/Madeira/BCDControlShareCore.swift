@@ -14,7 +14,7 @@ import Foundation
 // with them and an older build refuses what it cannot read instead of dropping it. What comes in from outside is data, never instructions:
 // this file checks the envelope and each control's shape, sizes and ranges before the app's decoder sees anything (the decoder is the second
 // gate), caps the file at 256 KB and a layout at 120 controls, makes the name safe, and gives every control a fresh id. Nothing is run, no
-// address is opened, no file is written outside the app's own layout list. Foundation only: tests/host/check-bcd-control-share.py compiles it.
+// address is opened, no file is written outside the app's own layout list. Foundation only: tests/swift/Tests/MadeiraCoreTests/ControlShareTests.swift tests it.
 // The live side is BCDControlShareLive.swift; Settings › Controls has the two rows.
 
 enum BCDControlShare {

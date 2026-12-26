@@ -82,9 +82,6 @@ python3 tests/host/check-fex-avx-high.py
 ## Check opt-in ARM64EC reset observations
 python3 tests/host/check-rtcs-trace.py
 
-## Check shareable control layouts
-python3 tests/host/check-bcd-control-share.py --require-swift
-
 ## Check the performance HUD
 python3 tests/host/check-bcd-hud.py --require-swift
 
