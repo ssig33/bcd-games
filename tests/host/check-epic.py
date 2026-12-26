@@ -41,10 +41,10 @@ def check(cond, what, detail=""):
 
 M2_HOST_FILES = ["BCDEpicSigned.swift", "BCDEpicCredentials.swift", "BCDEpicHostFiles.swift"]
 HOST_FILES = ["BCDEpicLog.swift", "BCDEpicAuth.swift", "BCDEpicSession.swift", "BCDEpicCatalog.swift"]
-INSTALL_HOST_FILES = HOST_FILES + ["BCDEpicManifest.swift", "BCDEpicRules.swift", "BCDEpicContent.swift", "BCDEpicInstall.swift"]
+INSTALL_HOST_FILES = HOST_FILES + ["BCDEpicManifest.swift", "BCDEpicRules.swift", "BCDEpicContent.swift", "BCDEpicInstall.swift", "BCDEpicUpdate.swift"]
 LAUNCH_HOST_FILES = INSTALL_HOST_FILES + M2_HOST_FILES
 CONTENT_HOST_FILES = ["BCDContentPlan.swift", "BCDContentCodec.swift", "BCDContentJournal.swift", "BCDContentFetch.swift",
-                      "BCDContentEngine.swift", "BCDContentQueue.swift", "BCDContentSecrets.swift"]
+                      "BCDContentEngine.swift", "BCDContentFolder.swift", "BCDContentQueue.swift", "BCDContentSecrets.swift"]
 
 # ---- the Swift harness ---------------------------------------------------------------------
 swiftc = shutil.which("swiftc")
@@ -99,7 +99,7 @@ else:
             for l in lines:
                 if l.startswith("FAIL"):
                     print("  " + l)
-            check(r.returncode == 0 and passed >= 240 and lines and lines[-1] == "EPIC-INSTALL-HARNESS: all passed",
+            check(r.returncode == 0 and passed >= 290 and lines and lines[-1] == "EPIC-INSTALL-HARNESS: all passed",
                   f"the install harness passed ({passed} checks)", ((r.stderr or "")[-3000:] + "\n".join(lines[-8:])).strip())
         # Milestone 2: the launch harness, and BCD Host's own reader on the request files it writes.
         launch_exe = work / "launch-harness"

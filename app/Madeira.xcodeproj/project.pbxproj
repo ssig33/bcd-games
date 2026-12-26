@@ -154,6 +154,7 @@
 		A1000E52 /* BCDEpic/BCDEpicRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000E52 /* BCDEpicRules.swift */; };
 		A1000E53 /* BCDEpic/BCDEpicInstall.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000E53 /* BCDEpicInstall.swift */; };
 		A1000E54 /* BCDEpic/BCDEpicDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000E54 /* BCDEpicDriver.swift */; };
+		A1000E55 /* BCDEpic/BCDEpicUpdate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000E55 /* BCDEpicUpdate.swift */; };
 		A1000F50 /* BCDEpic/BCDEpicHostFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000F50 /* BCDEpicHostFiles.swift */; };
 		A1000F51 /* BCDEpic/BCDEpicSigned.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000F51 /* BCDEpicSigned.swift */; };
 		A1000F52 /* BCDEpic/BCDEpicCredentials.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000F52 /* BCDEpicCredentials.swift */; };
@@ -689,6 +690,7 @@
 		A2000E52 /* BCDEpicRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEpic/BCDEpicRules.swift"; sourceTree = "<group>"; };
 		A2000E53 /* BCDEpicInstall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEpic/BCDEpicInstall.swift"; sourceTree = "<group>"; };
 		A2000E54 /* BCDEpicDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEpic/BCDEpicDriver.swift"; sourceTree = "<group>"; };
+		A2000E55 /* BCDEpicUpdate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEpic/BCDEpicUpdate.swift"; sourceTree = "<group>"; };
 		A2000F50 /* BCDEpicHostFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEpic/BCDEpicHostFiles.swift"; sourceTree = "<group>"; };
 		A2000F51 /* BCDEpicSigned.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEpic/BCDEpicSigned.swift"; sourceTree = "<group>"; };
 		A2000F52 /* BCDEpicCredentials.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BCDEpic/BCDEpicCredentials.swift"; sourceTree = "<group>"; };
@@ -1304,6 +1306,7 @@
 				A2000E52 /* BCDEpicRules.swift */,
 				A2000E53 /* BCDEpicInstall.swift */,
 				A2000E54 /* BCDEpicDriver.swift */,
+				A2000E55 /* BCDEpicUpdate.swift */,
 				A2000F50 /* BCDEpicHostFiles.swift */,
 				A2000F51 /* BCDEpicSigned.swift */,
 				A2000F52 /* BCDEpicCredentials.swift */,
@@ -2030,6 +2033,7 @@
 				A1000E52 /* BCDEpic/BCDEpicRules.swift in Sources */,
 				A1000E53 /* BCDEpic/BCDEpicInstall.swift in Sources */,
 				A1000E54 /* BCDEpic/BCDEpicDriver.swift in Sources */,
+				A1000E55 /* BCDEpic/BCDEpicUpdate.swift in Sources */,
 				A1000F50 /* BCDEpic/BCDEpicHostFiles.swift in Sources */,
 				A1000F51 /* BCDEpic/BCDEpicSigned.swift in Sources */,
 				A1000F52 /* BCDEpic/BCDEpicCredentials.swift in Sources */,

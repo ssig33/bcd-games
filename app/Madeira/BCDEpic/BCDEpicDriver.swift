@@ -134,9 +134,63 @@ extension BCDEpic: BCDContentDriver {
         })
     }
 
+    // MARK: Updates and repairs
+
+    /// What a job of this game is: an installed game never installs again.
+    func kind(_ app: String) -> BCDEpicJobKind {
+        guard installs[app] != nil else { return .install }
+        let kind = requested[app] ?? pendingInfo(app)?.kind ?? .install
+        return kind == .install ? .update : kind
+    }
+
+    /// A job runs for a game that is installed (an update or a repair, which Stop only stops).
+    func isUpdating(_ app: String) -> Bool { installs[app] != nil && queue.job(key(app)) != nil }
+
+    /// The Update button (`.update`: what the new build changes) and the Repair button (`.repair`: every installed file is read and compared).
+    func enqueueInstalled(_ app: String, _ kind: BCDEpicJobKind) {
+        guard Self.enabled, Self.installEnabled, let record = installs[app] else { return }
+        guard signedIn else { tell(BCDEpicError.signedOut.errorDescription ?? ""); return }
+        guard LibraryModel.shared.current == nil, wine_process_is_running() == 0 else { tell("Close the game first."); return }
+        start()
+        // A stopped job with work saved goes on as what it was.
+        if queue.job(key(app)) == nil || !queue.hasPartial(key(app)) { requested[app] = kind }
+        BCDEpicLog.write("[epic-install] \(self.kind(app).rawValue) asked app=\(BCDEpicLog.app(app))")
+        queue.enqueue(key(app), title: record.title)
+    }
+
+    /// Resume of a paused job: an installed game's update or repair goes on, an install is installed again.
+    func resume(_ app: String) {
+        if installs[app] != nil { enqueueInstalled(app, kind(app)) } else { install(app) }
+    }
+
+    /// Asks Epic which build it offers of an installed game (when its page opens; at most once in six hours, never while a job runs
+    /// for it, never signed out). One small request. A failure is logged and forgotten.
+    func checkForUpdate(_ app: String, now: Date = Date()) {
+        guard Self.enabled, Self.installEnabled, signedIn, let record = installs[app], queue.job(key(app)) == nil else { return }
+        if let last = checked[app], now.timeIntervalSince(last) < 6 * 3600 { return }
+        checked[app] = now
+        let fetch = Self.fetchers(api).0
+        Task { [weak self] in
+            do {
+                let url = BCDEpicContent.assetURL(namespace: record.namespace, catalogItem: record.catalogItemId, app: app)
+                let newer = BCDEpicUpdate.isNewer(try BCDEpicContent.parseAsset(try await fetch(url)), than: record)
+                guard let self, self.installs[app]?.manifestHash == record.manifestHash else { return }
+                if newer { self.updates.insert(app) } else { self.updates.remove(app) }
+                BCDEpicLog.write("[epic-install] update check app=\(BCDEpicLog.app(app)) newer=\(newer ? 1 : 0)")
+            } catch {
+                self?.checked[app] = nil
+                BCDEpicLog.write("[epic-install] update check failed app=\(BCDEpicLog.app(app)) reason=\(BCDEpicLog.reason(error))")
+            }
+        }
+    }
+
     /// The library entry Play starts, made again if the library lost it, with Epic's public arguments.
     func playEntry(_ app: String) -> Result<LibraryEntry, BCDEpicPlayRefusal> {
         guard var record = installs[app] else { return .failure(.init(message: "This Epic game isn't installed.")) }
+        // An update puts its files in place in one short step at its end: not while the game starts.
+        if let job = queue.job(key(app)), job.state == .active, job.progress.phase == .finishing {
+            return .failure(.init(message: "BCD is finishing this game's update. Try again in a moment."))
+        }
         // Build 632: a cloud-save sync of this game (only ever running when the player turned it on) finishes first.
         if BCDEpicCloud.shared.isSyncing(app) { return .failure(.init(message: "BCD is syncing this game's saves with Epic Cloud. Try again in a moment.")) }
         let there = { record.hostFolder.map { FileManager.default.fileExists(atPath: $0.appendingPathComponent(record.launchPath).path) } ?? false }
@@ -195,6 +249,8 @@ extension BCDEpic: BCDContentDriver {
         if let entryID = record.entryID { LibraryModel.shared.remove(entryID) }
         BCDEpicInstall.delete(app, base: Self.folder)
         installs[app] = nil
+        updates.remove(app)
+        checked[app] = nil
         for wide in [false, true] { try? FileManager.default.removeItem(at: Self.artFile(app, wide: wide)) }
         artKept.remove(app)
         if let folder = record.hostFolder, let trash = record.root.stagingURL?.appendingPathComponent("trash", isDirectory: true) {
@@ -227,13 +283,15 @@ extension BCDEpic: BCDContentDriver {
     func blocker(_ key: BCDContentKey) -> String? {
         if !Self.installEnabled { return "Installing Epic games is switched off in this copy of BCD." }
         if !signedIn { return BCDEpicError.signedOut.errorDescription }
-        if installs[key.id] != nil { return "This game is already installed." }
+        // An installed game's update or repair is allowed (asked for just now, or found in the job's pending file after a restart).
+        if installs[key.id] != nil, requested[key.id] == nil, (pendingInfo(key.id)?.kind ?? .install) == .install { return "This game is already installed." }
         return nil
     }
 
     func plan(for key: BCDContentKey, stored: BCDContentPlan?) async throws -> BCDContentPlan {
         guard let item = item(key.id), item.kind == .game else { throw BCDEpicContentError.noBuild }
-        let drive = Self.target(key.id).flatMap(BCDEpicInstall.driveName)
+        let record = installs[key.id], kind = self.kind(key.id)
+        let drive = (record?.root ?? Self.target(key.id)).flatMap(BCDEpicInstall.driveName)
         if let drive { try Self.openDrive(drive) }
         let title = item.title ?? key.id
         let api = self.api
@@ -253,15 +311,27 @@ extension BCDEpic: BCDContentDriver {
             throw error
         }
         folders[key.id] = loaded.bases
-        if let stored, stored.version == loaded.build.buildVersion, pendingInfo(key.id)?.manifestHash == loaded.hash {
+        local[key.id] = nil
+        if let stored, stored.version == loaded.build.buildVersion, let info = pendingInfo(key.id), info.manifestHash == loaded.hash,
+           (info.kind ?? .install) == kind {
             BCDEpicLog.write("[epic-install] plan kept app=\(BCDEpicLog.app(key.id))")
+            if let folder = record?.hostFolder { local[key.id] = await pendingLocal(key.id, folder: folder) }
             return stored
+        }
+        var delta: BCDEpicUpdate.Delta?
+        if let record, let folder = record.hostFolder {
+            let queue = self.queue
+            delta = try await BCDEpicUpdate.delta(loaded.manifest, current: .init(
+                kind: kind, folder: folder, manifestFile: BCDEpicInstall.manifestFile(record.app, base: Self.folder), manifestHash: record.manifestHash,
+                report: { done, total in Task { @MainActor in queue.planning(key, done: done, of: total) } }))
         }
         let folder = BCDContentPaths.folderName(item.folderName ?? "") ?? BCDContentPaths.folderName(title) ?? "Epic game"
         do {
-            let made = try await BCDEpicContent.plan(key, title: title, folder: folder, loaded: loaded, item: item)
+            let made = try await BCDEpicContent.plan(key, title: title, folder: folder, loaded: loaded, item: item, delta: delta)
             if let drive { try Self.fitsDrive(drive, plan: made.plan) }
-            try await savePending(made.info, manifest: loaded.file)
+            let held = delta.flatMap { BCDEpicUpdate.local(made.plan, $0) }
+            try await savePending(made.info, manifest: loaded.file, local: held)
+            local[key.id] = held
             return made.plan
         } catch let refused as BCDEpicRefused {
             refuse(refused.refusal, app: key.id, title: title)
@@ -292,12 +362,27 @@ extension BCDEpic: BCDContentDriver {
         var options = BCDContentOptions()
         options.streams = 8
         options.verifyFiles = true
+        options.local = local[plan.key.id]
         return options
     }
 
     func finish(_ plan: BCDContentPlan, stage: URL) async throws {
         guard let info = pendingInfo(plan.key.id) else { throw BCDEpicContentError.badAsset("pending") }
         let root = root(for: plan.key), base = Self.folder
+        defer { requested[info.app] = nil; local[info.app] = nil }
+        if let old = installs[info.app], (info.kind ?? .install) != .install {
+            var record = try await Task.detached(priority: .utility) {
+                try BCDEpicInstall.finishUpdate(plan, info: info, pendingManifest: BCDEpicInstall.pendingManifestFile(info.app, base: base),
+                                                stage: stage, record: old, base: base).record
+            }.value
+            makeEntry(&record)
+            try BCDEpicInstall.save(record, base: base)
+            installs[record.app] = record
+            updates.remove(record.app)
+            checked[record.app] = Date()
+            removePending(record.app)
+            return
+        }
         var record = try await Task.detached(priority: .utility) {
             try BCDEpicInstall.finish(plan, info: info, pendingManifest: BCDEpicInstall.pendingManifestFile(info.app, base: base),
                                       stage: stage, root: root, base: base)
@@ -317,6 +402,8 @@ extension BCDEpic: BCDContentDriver {
     }
 
     func cancelled(_ key: BCDContentKey) {
+        requested[key.id] = nil
+        local[key.id] = nil
         removePending(key.id)
         Self.setTarget(key.id, drive: nil)
     }
@@ -417,18 +504,31 @@ extension BCDEpic: BCDContentDriver {
         (try? Data(contentsOf: BCDEpicInstall.pendingInfoFile(app, base: Self.folder))).flatMap { try? JSONDecoder().decode(BCDEpicPlanInfo.self, from: $0) }
     }
 
-    private func savePending(_ info: BCDEpicPlanInfo, manifest: Data) async throws {
+    /// The kept answer of BCDEpicUpdate.local, for the game's folder of today (the app's container moves with an update of BCD).
+    private func pendingLocal(_ app: String, folder: URL) async -> BCDContentLocal? {
+        let file = BCDEpicInstall.pendingLocalFile(app, base: Self.folder)
+        return await Task.detached(priority: .utility) {
+            var held = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(BCDContentLocal.self, from: $0) }
+            held?.folder = folder
+            return held
+        }.value
+    }
+
+    private func savePending(_ info: BCDEpicPlanInfo, manifest: Data, local: BCDContentLocal?) async throws {
         let base = Self.folder
         try await Task.detached(priority: .utility) {
             try FileManager.default.createDirectory(at: base.appendingPathComponent("pending", isDirectory: true), withIntermediateDirectories: true)
             try JSONEncoder().encode(info).write(to: BCDEpicInstall.pendingInfoFile(info.app, base: base), options: .atomic)
             try manifest.write(to: BCDEpicInstall.pendingManifestFile(info.app, base: base), options: .atomic)
+            let held = BCDEpicInstall.pendingLocalFile(info.app, base: base)
+            if let local { try JSONEncoder().encode(local).write(to: held, options: .atomic) } else { try? FileManager.default.removeItem(at: held) }
         }.value
     }
 
     private func removePending(_ app: String) {
         try? FileManager.default.removeItem(at: BCDEpicInstall.pendingInfoFile(app, base: Self.folder))
         try? FileManager.default.removeItem(at: BCDEpicInstall.pendingManifestFile(app, base: Self.folder))
+        try? FileManager.default.removeItem(at: BCDEpicInstall.pendingLocalFile(app, base: Self.folder))
     }
 
     // MARK: Refusals
@@ -440,7 +540,7 @@ extension BCDEpic: BCDContentDriver {
         refusals.save(Self.refusalsFile)
         BCDEpicLog.write("[epic-install] refused app=\(BCDEpicLog.app(app)) reason=\(BCDEpicRules.sanitized(refusal.code))")
         Task { @MainActor in
-            tell("Can't install \(title). " + refusal.message)
+            tell("Can't \(installs[app] == nil ? "install" : "update") \(title). " + refusal.message)
             try? await Task.sleep(nanoseconds: 800_000_000)
             if case .failed(_)? = queue.job(key(app))?.state { queue.cancel(key(app)) }
         }

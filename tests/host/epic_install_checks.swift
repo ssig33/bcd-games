@@ -899,7 +899,131 @@ func installPhase() async {
         check(false, "a manifest of a newer format loaded")
     } catch { check((error as? BCDEpicManifestError) == .newer(22), "a newer format is refused with its own reason (\(error))") }
 
-    // 11. The chunk source renews its folders when a host refuses.
+    // 11. An update and a repair of an installed game: only what changed, only the chunks the device lacks.
+    do {
+        let base = work.appendingPathComponent("UpdateState", isDirectory: true)
+        let first = try await load("main", labels: ["good"])
+        var second = try await load("next", labels: ["good"])
+        second.build.buildVersion = "1.3.0"
+        let newChunks = Set(fixture.builds["next"]!.locators).subtracting(fixture.builds["main"]!.locators)
+        let was = expectedTree("main"), will = expectedTree("next")
+        let save = "Game/Saved/mine.sav", saved = Data("a save the game wrote".utf8)
+        func asked() async -> Set<String> { Set(chunkRequests(await cdnLog()).map { String($0.split(separator: " ")[1].split(separator: "/").suffix(3).joined(separator: "/")) }) }
+
+        /// The first build, installed, with a file of the player's in its folder.
+        func install(_ name: String) async throws -> BCDEpicInstallRecord {
+            let made = try await BCDEpicContent.plan(key, title: "T", folder: name, loaded: first, item: item())
+            let stage = root.stagingURL!.appendingPathComponent("epic-" + name, isDirectory: true)
+            try await BCDContentEngine.download(made.plan, stage: stage, jobFolder: work.appendingPathComponent("job-" + name), source: source(first), options: options()) { _ in }
+            let pending = BCDEpicInstall.pendingManifestFile("Fixture", base: base)
+            try fm.createDirectory(at: pending.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try first.file.write(to: pending)
+            let record = try BCDEpicInstall.finish(made.plan, info: made.info, pendingManifest: pending, stage: stage, root: root, base: base)
+            try saved.write(to: record.hostFolder!.appendingPathComponent(save))
+            return record
+        }
+        func current(_ record: BCDEpicInstallRecord, _ kind: BCDEpicJobKind) -> BCDEpicUpdate.Current {
+            .init(kind: kind, folder: record.hostFolder!, manifestFile: BCDEpicInstall.manifestFile("Fixture", base: base), manifestHash: record.manifestHash)
+        }
+        /// Plans, downloads (`stopAfter`: a first run that loses its connection after that many chunks) and puts a job in place.
+        func run(_ record: BCDEpicInstallRecord, _ kind: BCDEpicJobKind, to l: BCDEpicContent.Loaded, stopAfter: Int? = nil) async throws
+            -> (made: (plan: BCDContentPlan, info: BCDEpicPlanInfo), record: BCDEpicInstallRecord, merged: BCDContentFolder.MergeResult) {
+            let delta = try await BCDEpicUpdate.delta(l.manifest, current: current(record, kind))
+            let made = try await BCDEpicContent.plan(key, title: "T", folder: "ignored", loaded: l, item: item(), delta: delta)
+            var o = options(streams: stopAfter == nil ? 4 : 1)
+            o.local = BCDEpicUpdate.local(made.plan, delta)
+            let stage = root.stagingURL!.appendingPathComponent("epic-update", isDirectory: true)
+            let job = work.appendingPathComponent("job-" + UUID().uuidString, isDirectory: true)
+            if let stopAfter {
+                do {
+                    try await BCDContentEngine.download(made.plan, stage: stage, jobFolder: job, source: LimitedSource(source(l), limit: stopAfter), options: o) { _ in }
+                    check(false, "the stopped update finished")
+                } catch { check((error as? BCDContentError) == .chunkFailed("no-address"), "an update whose connection stays down stops (\(error))") }
+                check(tree(record.hostFolder!) == was.merging([save: saved]) { $1 }, "...and the game's folder is as it was")
+                o.local = try JSONDecoder().decode(BCDContentLocal.self, from: JSONEncoder().encode(o.local))   // as the driver keeps it for the resume
+            }
+            try await BCDContentEngine.download(made.plan, stage: stage, jobFolder: job, source: source(l), options: o) { _ in }
+            let pending = BCDEpicInstall.pendingManifestFile("Fixture", base: base)
+            try l.file.write(to: pending)
+            let done = try BCDEpicInstall.finishUpdate(made.plan, info: made.info, pendingManifest: pending, stage: stage, record: record, base: base)
+            check(!fm.fileExists(atPath: stage.path), "...\(kind.rawValue): the staging folder is gone")
+            return (made, done.record, done.merged)
+        }
+
+        // An update, stopped after one of its two new chunks and continued.
+        var game = try await install("Upd")
+        check(!BCDEpicUpdate.isNewer(first.build, than: game) && BCDEpicUpdate.isNewer(second.build, than: game), "Epic's pointer to another manifest is an update, to the installed one is not")
+        var unnamed = first.build
+        unnamed.manifestHash = nil
+        check(!BCDEpicUpdate.isNewer(unnamed, than: game), "...without a manifest checksum the versions are compared")
+        await cdnReset()
+        let updated = try await run(game, .update, to: second, stopAfter: 1)
+        check(updated.made.plan.files.map(\.path).sorted() == ["Game/Binaries/Win64/Game.exe", "Game/Content/New/n.bin", "Game/Content/Paks/data.pak"], "an update plans only the files that changed (\(updated.made.plan.files.map(\.path)))")
+        var got = await asked()
+        check(newChunks.count == 2 && got == newChunks, "...and fetches only the two new chunks; the others come from the installed files, at other offsets and out of a file the update removes (\(got.count) fetched)")
+        check(tree(game.hostFolder!) == will.merging([save: saved]) { $1 }, "...the game is the new build, and the player's file stays")
+        check(updated.merged == .init(replaced: 2, added: 1, removed: 1), "...two files replaced, one added, one removed (\(updated.merged))")
+        check(updated.record.manifestHash == second.hash && updated.record.buildVersion == "1.3.0" && updated.record.bytes == Int64(will.values.reduce(0) { $0 + $1.count })
+              && updated.record.launchPath == "Game/Binaries/Win64/Game.exe" && updated.record.launchCommand == "-fast" && updated.record.folder == game.folder
+              && updated.record.arguments == game.arguments && fm.contents(atPath: BCDEpicInstall.manifestFile("Fixture", base: base).path) == second.file,
+              "...the record and the kept manifest are the new build's; the arguments still tell what the library entry held")
+        game = updated.record
+
+        // The same build again: nothing to fetch, nothing touched.
+        await cdnReset()
+        let again = try await run(game, .update, to: second)
+        got = await asked()
+        check(again.made.plan.files.isEmpty && got.isEmpty && again.record == game && tree(game.hostFolder!) == will.merging([save: saved]) { $1 }, "an update to the installed build changes nothing")
+
+        // A repair: one damaged file, one missing. Only the damaged chunk is fetched.
+        let pak = game.hostFolder!.appendingPathComponent("Game/Content/Paks/data.pak")
+        var data = fm.contents(atPath: pak.path)!
+        data[1234] ^= 0xFF
+        try data.write(to: pak)
+        try fm.removeItem(at: game.hostFolder!.appendingPathComponent("Game/Content/slice.bin"))
+        await cdnReset()
+        let repaired = try await run(game, .repair, to: second)
+        got = await asked()
+        check(repaired.made.plan.files.map(\.path).sorted() == ["Game/Content/Paks/data.pak", "Game/Content/slice.bin"], "a repair plans the damaged file and the missing one")
+        check(got == [fixture.builds["next"]!.locators[3]], "...and fetches only the damaged chunk (\(got.count) fetched)")
+        check(tree(game.hostFolder!) == will.merging([save: saved]) { $1 } && repaired.record == game, "...the game is whole again, and the player's file stays")
+
+        // An installed file damaged at its size: its bytes are copied, fail the new file's checksum, and the file is fetched.
+        game = try await install("Dmg")
+        let old = game.hostFolder!.appendingPathComponent("Game/Content/Paks/data.pak")
+        data = fm.contents(atPath: old.path)!
+        data[1234] ^= 0xFF
+        try data.write(to: old)
+        await cdnReset()
+        _ = try await run(game, .update, to: second)
+        got = await asked()
+        check(tree(game.hostFolder!) == will.merging([save: saved]) { $1 } && got.contains(fixture.builds["next"]!.locators[3]), "an update over a damaged file ends with the right file: its bytes were not trusted")
+
+        // No kept manifest: every file is read instead, and nothing is removed.
+        game = try await install("Lost")
+        try fm.removeItem(at: BCDEpicInstall.manifestFile("Fixture", base: base))
+        await cdnReset()
+        let lost = try await run(game, .update, to: second)
+        got = await asked()
+        check(tree(game.hostFolder!) == will.merging([save: saved, "Game/Content/Extra/a.bin": was["Game/Content/Extra/a.bin"]!]) { $1 } && lost.made.plan.files.count == 3 && got.count < lost.made.plan.chunks.count,
+              "an update without the kept manifest compares the files themselves (\(got.count) of \(lost.made.plan.chunks.count) chunks fetched)")
+
+        // A build whose program is nowhere: refused before a file is replaced.
+        game = try await install("NoExe")
+        let delta = try await BCDEpicUpdate.delta(second.manifest, current: current(game, .update))
+        var made = try await BCDEpicContent.plan(key, title: "T", folder: "x", loaded: second, item: item(), delta: delta)
+        made.info.launchPath = "Game/Other.exe"
+        do {
+            _ = try BCDEpicInstall.finishUpdate(made.plan, info: made.info, pendingManifest: nil, stage: work.appendingPathComponent("none"), record: game, base: base)
+            check(false, "an update without a program was put in place")
+        } catch {
+            var refused = false
+            if case .refused? = error as? BCDContentError { refused = true }
+            check(refused && tree(game.hostFolder!) == was.merging([save: saved]) { $1 }, "an update that leaves the game without its program is refused, and the game stays as it was")
+        }
+    } catch { check(false, "update: \(error)") }
+
+    // 12. The chunk source renews its folders when a host refuses.
     do {
         let a = URL(string: "https://one.example/p")!, b = URL(string: "https://two.example/q")!
         let renewed = Collector()

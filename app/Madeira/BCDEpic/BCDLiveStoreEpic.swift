@@ -14,6 +14,7 @@ import Foundation
 ///   library game, with its recommended and auto-tune marks) becomes the Epic game.
 /// - Play: the installed game's library entry, started by the same Play as any library game, with Epic's
 ///   public arguments in the entry (BCDEpicLaunch).
+/// - Update and Repair of an installed game fetch only what the game lacks or has wrong (BCDEpicUpdate).
 /// - Install, pause, resume, cancel and uninstall go to BCDEpic and the content queue.
 /// With `env.BCD_EPIC = 0` every hook does nothing: installed Epic games stay ordinary library games.
 enum BCDEpicAction {
@@ -119,11 +120,14 @@ extension BCDLiveStore {
                 break
             }
             epic.install(app, drive: target.name)
-        case .install, .resume:
+        case .install:
             epic.install(app)
-        case .update, .verify:
-            // Milestone 3: an Epic game's updates, file checks and repairs come with a later version.
-            BCDEpicLog.write("[epic-install] \(action == .update ? "update" : "verify") not in this version app=\(BCDEpicLog.app(app))")
+        case .resume:
+            epic.resume(app)
+        case .update:
+            epic.enqueueInstalled(app, .update)
+        case .verify:
+            epic.enqueueInstalled(app, .repair)
         case .uninstall:
             epic.uninstall(app)
         case .pause:
@@ -157,8 +161,18 @@ extension BCDLiveStore {
     func epicOpened(_ id: String) {
         guard let app = BCDEpicRules.claimedApp(id, enabled: BCDEpic.enabled) else { return }
         BCDEpic.shared.preflight(app)
+        BCDEpic.shared.checkForUpdate(app)
         Task { await BCDEpicCloud.shared.check(app) }   // build 632: acts only for a game whose cloud saves the player turned on
     }
+
+    /// For the game's page: a download runs for an installed Epic game (an update or a repair, which Stop only stops).
+    func epicUpdating(_ id: String) -> Bool {
+        guard let app = BCDEpicRules.claimedApp(id, enabled: BCDEpic.enabled) else { return false }
+        return BCDEpic.shared.isUpdating(app)
+    }
+
+    /// For the game's page: whether Repair can run.
+    var epicCanRepair: Bool { BCDEpic.enabled && BCDEpic.installEnabled && BCDEpic.shared.signedIn }
 
     /// Hook in the game page's watch: the page reads its details again when a look at a manifest has answered.
     var epicDetailChanges: AnyPublisher<Void, Never> {
@@ -218,6 +232,8 @@ extension BCDLiveStore {
             case .failed: return .notInstalled
             }
         }
-        return installed == nil ? .notInstalled : .ready
+        guard installed != nil else { return .notInstalled }
+        // The size is not known before the update's own plan (it holds only what changes).
+        return BCDEpic.shared.updates.contains(id) && queue.job(BCDEpic.shared.key(id)) == nil ? .updateAvailable(bytes: 0) : .ready
     }
 }
