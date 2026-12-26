@@ -262,7 +262,7 @@ enum BCDPreviewSessionSamples {
         return feed
     }
 
-    /// Copies of the production words (check-desktop-exit.py and check-bcd-session-record.py keep them the same): BCDDesktopHint.text
+    /// Copies of the production words (check-desktop-exit.py keeps them the same): BCDDesktopHint.text
     /// (BCDSessionLive.swift) and DesktopExitRules (Library.swift), both in engine-bound files the preview does not build.
     static let desktopHint = "The Windows desktop starts empty. To play a game, add it to the library or sign in to Steam. To run a program yourself: "
         + "Start, Run, Browse, then pick its .exe (your files are on the drive named C:)."
