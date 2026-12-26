@@ -64,8 +64,8 @@ python3 tests/host/check-parity.py --require-swift
 ## Check live log access
 python3 tests/host/check-live-log-server.py
 
-## Check BCD compatibility results, FPS samples and Steam achievements
-python3 tests/host/check-bcd-tester-features.py
+## Check the published compatibility list
+python3 tools/audit-compatibility-inbox.py --verify-only
 
 ## Check reversible BCD mod packages
 python3 tests/host/check-bcd-mod-packages.py
