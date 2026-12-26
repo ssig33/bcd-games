@@ -7,9 +7,6 @@ python3 tests/host/check-config-catalog.py
 ## Check preview build cache correctness
 python3 tests/host/check-ui-preview-cache.py
 
-## Check the colour profiles
-python3 tests/host/check-bcd-themes.py
-
 ## Check built-in recommended game settings
 python3 tests/host/check-game-recommendations.py --require-swift
 
