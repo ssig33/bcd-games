@@ -1734,8 +1734,6 @@ python3 tests/host/check-bcd-help.py --require-swift
 ## Check check-bcd-session-record
 python3 tests/host/check-bcd-session-record.py --require-swift
 
-## Check check-bcd-screenshot
-python3 tests/host/check-bcd-screenshot.py --require-swift
 
 ## Check check-itch
 python3 tests/host/check-itch.py --require-swift

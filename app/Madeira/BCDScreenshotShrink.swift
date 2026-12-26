@@ -14,7 +14,7 @@ import UniformTypeIdentifiers
 // is over 100 KB, that is what is sent (the intake takes up to 160 KB). A picture smaller than a step is never made larger. The copy is made by
 // ImageIO from the kept file (a scaled decode, no full-size bitmap) and carries no metadata.
 //
-// Foundation and ImageIO only: tests/host/check-bcd-screenshot.py compiles this file alone and runs the search on generated pictures.
+// Foundation and ImageIO only: tests/swift/Tests/MadeiraCoreTests/ScreenshotShrinkTests.swift runs the search on generated pictures.
 
 enum BCDScreenshotShrink {
     /// What one search ended with.
