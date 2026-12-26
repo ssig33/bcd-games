@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Wine's ntdll unix side for iOS (app/Madeira/libntdll_unix.a), with the crypto call tables.
-# inputs: sub:wine build/ntdll-unix build/madeira_cfg.h build/gnutls-ios cmd:xcodebuild%20-version
+# inputs: sub:wine pin:freetype build/ntdll-unix build/madeira_cfg.h build/gnutls-ios cmd:xcodebuild%20-version
 # inputs: cmd:xcrun%20--sdk%20iphoneos%20--show-sdk-version
 # outputs: app/Madeira/libntdll_unix.a
 set -o pipefail

@@ -36,6 +36,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STEPS = os.path.join(ROOT, "mk", "steps")
 STAMPS = os.path.join(ROOT, "build", "stamps")
 LOGS = os.path.join(ROOT, "build", "logs")
+OBJ = os.path.join(ROOT, "build", "obj")   # where the steps keep build directories and downloads
 
 
 def steps():
@@ -177,6 +178,7 @@ def state(name, script, meta):
 
 def run(name, script, meta, k):
     os.makedirs(LOGS, exist_ok=True)
+    os.makedirs(OBJ, exist_ok=True)
     log = os.path.join(LOGS, name + ".log")
     t = time.time()
     print("== %s" % name, flush=True)

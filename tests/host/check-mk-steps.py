@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 R = Path(__file__).resolve().parents[2]
 ok = True
@@ -60,5 +61,14 @@ for n, _, meta in steps:
 check("every input is a path that exists, a submodule, a pin of build/pins.txt, env:<VAR> or cmd:<command>", not bad, bad)
 check("every pin of build/pins.txt is an input of a step", pin_names <= used, sorted(pin_names - used))
 
+# ---------------------------------------------------------------- 4. a fresh clone
+with tempfile.TemporaryDirectory() as t:
+    tree = Path(t)
+    (tree / "mk/steps").mkdir(parents=True)
+    (tree / "mk/run.py").write_text((R / "mk/run.py").read_text())
+    (tree / "mk/env.sh").write_text("")
+    (tree / "mk/steps/0010-first.sh").write_text("# outputs: build/obj/download\necho x > build/obj/download\n")
+    r = subprocess.run([sys.executable, "mk/run.py"], cwd=tree, capture_output=True, text=True)
+    check("the first step of a tree without build/ can write into build/obj", r.returncode == 0 and (tree / "build/obj/download").exists(), r.stdout + r.stderr)
 
 sys.exit(0 if ok else 1)
