@@ -564,7 +564,7 @@ python3 tests/host/check-bcd-file-names.py --require-swift
 ## Check the BCD in-game menu items
 python3 tests/host/check-bcd-menu-items.py --require-swift
 
-## Check gyro aim
+## Check the app's plain Swift files (tests/swift)
 make swift-test
 
 ## Check Look like this GPU
