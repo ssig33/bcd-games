@@ -389,12 +389,16 @@ import Foundation
     /// The game's files go (renamed out of sight at once, deleted in the background), with its
     /// record and library entry. Its saves in the Windows user profile stay.
     func uninstall(_ id: String) {
-        if queue.job(key(id)) != nil { queue.cancel(key(id)) }
-        guard let record = installs[id] else { return }
+        guard let record = installs[id] else {
+            if queue.job(key(id)) != nil { queue.cancel(key(id)) }
+            return
+        }
         guard LibraryModel.shared.current == nil, wine_process_is_running() == 0 else {
             tell("Close the game before uninstalling it.")
             return
         }
+        // Only now: a refused uninstall keeps what a paused update or repair has downloaded.
+        if queue.job(key(id)) != nil { queue.cancel(key(id)) }
         if let entryID = record.entryID { LibraryModel.shared.remove(entryID) }
         BCDGOGInstall.delete(id, base: Self.folder)
         installs[id] = nil

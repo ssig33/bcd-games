@@ -231,8 +231,10 @@ extension BCDEpic: BCDContentDriver {
     /// The game's files go (renamed out of sight at once, deleted in the background), with its record, its kept
     /// manifest and its library entry. Its saves in the Windows user profile stay.
     func uninstall(_ app: String) {
-        if queue.job(key(app)) != nil { queue.cancel(key(app)) }
-        guard let record = installs[app] else { return }
+        guard let record = installs[app] else {
+            if queue.job(key(app)) != nil { queue.cancel(key(app)) }
+            return
+        }
         guard LibraryModel.shared.current == nil, wine_process_is_running() == 0 else {
             tell("Close the game before uninstalling it.")
             return
@@ -246,6 +248,8 @@ extension BCDEpic: BCDContentDriver {
                 return
             }
         }
+        // Only now: a refused uninstall keeps what a paused update or repair has downloaded. Before the record goes: it names the job's root.
+        if queue.job(key(app)) != nil { queue.cancel(key(app)) }
         if let entryID = record.entryID { LibraryModel.shared.remove(entryID) }
         BCDEpicInstall.delete(app, base: Self.folder)
         installs[app] = nil
