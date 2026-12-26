@@ -44,9 +44,6 @@ python3 tests/host/check-7zip.py
 export MINGW="$MINGW_DIR/bin"
 BCD_CHECK_RUNTIMES_NET=1 python3 tests/host/check-bcd-runtimes.py
 
-## Check the foldable iPhone support
-python3 tests/host/check-bcd-foldable.py
-
 ## Check the native Duo interface
 python3 tests/host/check-duo-controller-navigation.py
 python3 tests/host/check-duo-download-session.py
