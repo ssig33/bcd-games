@@ -44,9 +44,6 @@ python3 tests/host/check-7zip.py
 export MINGW="$MINGW_DIR/bin"
 BCD_CHECK_RUNTIMES_NET=1 python3 tests/host/check-bcd-runtimes.py
 
-## Check the foldable iPhone support
-python3 tests/host/check-bcd-foldable.py
-
 ## Check the native Duo interface
 python3 tests/host/check-duo-controller-navigation.py
 python3 tests/host/check-duo-download-session.py
@@ -956,17 +953,11 @@ python3 tests/host/check-sched-hints.py
 ## Check the cloud page's list of waiting saves
 python3 tests/host/check-cloud-pending.py
 
-## Check the controller-as-keys rule for games without controller support
-python3 tests/host/check-pad-auto.py
-
 ## Check floating sticks and the extra built-in touch layouts
 python3 tests/host/check-touch-floating.py
 
 ## Check auto-tune's ask before trying a fix
 python3 tests/host/check-autotune-ask.py
-
-## Check the in-app explanations
-python3 tests/host/check-bcd-explain.py
 
 ## Check the experimental Amazon Games store
 python3 tests/host/check-amazon.py

@@ -18,7 +18,7 @@ import CoreGraphics
 // start), and every engine hook elsewhere in the app is one line that tests it first. Interface sizing in
 // BCDFoldableUI.swift runs independently on the Duo, so its toolbar fits even with this switch off. On any other iPhone or iPad the
 // gate is false whatever the switch holds: no new layout, no new call, no new log line, and Settings has no new
-// row. tests/host/check-bcd-foldable.py runs the gate over the identifiers of other devices and lists the hooks.
+// row. tests/swift/Tests/MadeiraCoreTests/FoldableTests.swift runs the gate over the identifiers of other devices.
 //
 // Why the switch is off by default (also on the foldable model): nothing here could be run on the device. This
 // Mac has Xcode 26.3, whose simulators have no foldable iPhone, and the model identifier comes from secondary

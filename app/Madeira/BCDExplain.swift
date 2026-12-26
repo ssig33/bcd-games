@@ -9,7 +9,7 @@ import Foundation
 // the explanations in the app, in these words: nothing is opened, fetched or sent, and there is no website. A message with no entry here
 // gets no button, so every message that existed before reads exactly as it did.
 //
-// Plain values only: tests/host/check-bcd-explain.py compiles this file alone. The library's alert (BCDLiveFrontEnd.swift) shows the button.
+// Plain values only: tests/swift/Tests/MadeiraCoreTests/ExplainTests.swift tests them. The library's alert (BCDLiveFrontEnd.swift) shows the button.
 
 struct BCDExplanation: Equatable {
     /// Short, stable: the check names entries by it.
