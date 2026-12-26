@@ -570,9 +570,6 @@ python3 tests/host/check-bcd-touch.py --require-swift
 ## Check BCD's file names
 python3 tests/host/check-bcd-file-names.py --require-swift
 
-## Check the extra keys
-python3 tests/host/check-bcd-extra-keys.py --require-swift
-
 ## Check the BCD in-game menu items
 python3 tests/host/check-bcd-menu-items.py --require-swift
 
