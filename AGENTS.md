@@ -126,7 +126,7 @@ Decided on so far, up to `d7b30a3`:
 ### Compatibility work
 
 - The main work is finding why a game fails and fixing Wine / FEX / DXMT / the driver layers. Changes land mostly in `app/Madeira`, `build/` (`ntdll-unix`, `win32u-unix`, `wineserver`, `wine12`, …), the forks, and `tests/`.
-- Every fix comes with a check: `tests/host/`, run by `make check` (about 640 checks in `mk/checks.txt`). A check compiles or runs production code, runs a tool, inspects a built binary, or validates shipped data. Do not write checks that only look for text in the source, project files, documents or lists, or that test a copy of the code written in the test.
+- Every fix comes with a check: `tests/host/` or `tests/swift` (Swift Testing), run by `make check` (about 640 checks in `mk/checks.txt`). A check compiles or runs production code, runs a tool, inspects a built binary, or validates shipped data. Do not write checks that only look for text in the source, project files, documents or lists, or that test a copy of the code written in the test.
 - Per-game settings are in two lists, fetched by the app from `raw.githubusercontent.com/ssig33/bcd-games/main/recommended/` (`app/Madeira/GameRecommendationsSource.swift`, `app/Madeira/BCDCompatibilityLive.swift`). Pushing a list to `main` publishes it:
   - Recommended settings, `recommended/recommendations.json`: environment variables and switches per game, sometimes limited to a build range (`minBuild`). With every change, raise the file's `version` and the changed rule's `version`.
   - Compatibility list, `recommended/compatibility.json` (`tools/prepare-compatibility.py`, `tools/audit-compatibility-inbox.py`): user reports, reviewed. With every change, raise `revision`.
@@ -167,6 +167,7 @@ make check
 - `make build`: the build steps whose inputs changed, then the signed archive (`build/out/Madeira.xcarchive`) and `build/out/BCD.ipa`. `MSC_PKG` is needed only while `app/Madeira/d3d12/libmetalirconverter.dylib` is missing.
 - `make install`: `make build`, then `xcrun devicectl device install app` on `DEVICE`. It fails while the device is locked.
 - `make check`: the checks (`CHECK=<name substring>` runs only those). About 5 minutes with 8 jobs.
+- `make swift-test`: the Swift tests of `tests/swift` only; `make check` runs them too.
 - `make steps` (the steps without signing), `make list` (each step and why it would run), `make sources` (all worktrees of `build/pins.txt`), `make pristine` (the submodules back at their pins), `make clean` (the steps' state, logs and output).
 - `REDO=<step,...>` runs steps again; `ONLY=<step,...>` runs only those.
 
@@ -194,6 +195,7 @@ make check
 
 - `mk/checks.txt` holds the checks, one `## <name>` block of shell commands each. `mk/check.py` runs them in parallel after `mk/env.sh` (logs in `build/logs/check/NNN.log`).
 - `mk/check-tools.sh` runs first and makes what the checks need besides the build: ffmpeg, LLVM 15 and dxc for the Mac, winedump, the Wine Mono archive, and two Docker images. `bcd-host-wine` (`tests/host/wine`) is Wine for arm64 Linux with FEX and runs x86-64 and ARM64EC Windows code (`tests/host/host_wine.py`); `bcd-host-amd64` (`tests/host/amd64`) is x86-64 Linux.
+- `tests/swift` is a Swift package that tests plain Swift files of the app on the Mac with Swift Testing. To test a file that compiles without the rest of the app, add a symbolic link to it in `tests/swift/Sources/MadeiraCore` and its tests in `tests/swift/Tests/MadeiraCoreTests`; `mk/checks.txt` needs no new entry.
 - Some checks need the archived app (`make build` first). Tests that read sources read the submodules and the worktrees in `build/src`.
 
 ### Prebuilt seed
