@@ -598,7 +598,7 @@ python3 tests/host/check-bcd-touch-extras.py --require-swift
 python3 tests/host/check-bcd-touch-look.py --require-swift
 
 ## Check gyro aim
-python3 tests/host/check-bcd-gyro.py --require-swift
+swift test --package-path tests/swift --scratch-path build/obj/swift-tests
 
 ## Check Look like this GPU
 python3 tests/host/check-gpu-cards.py --require-swift
