@@ -8,7 +8,7 @@
 //  madeira-bcd FORK-ONLY: never in a pull request to upstream (owner, 2026-10-19).
 //
 //  Settings › Feedback (FeedbackUpload.swift): what a message is made of and what leaves the
-//  phone. Foundation only, so tests/host/check-feedback.py compiles it alone and holds it to the
+//  phone. Foundation only, so tests/swift/Tests/MadeiraCoreTests/FeedbackTests.swift holds it to the
 //  intake Worker's rules (bcd-logs/worker/worker.js, checkFeedback).
 //
 //  The message is the person's own words: nothing is taken out of them but control characters
