@@ -7,6 +7,7 @@
 #   make steps    the build steps only (no signing)
 #   make list     the build steps, and why each would run
 #   make check    the checks of mk/checks.txt (mk/check.py); CHECK=<name substring> runs only those
+#   make swift-test  the Swift tests (tests/swift), also one of the checks
 #   make sources  the worktrees of build/pins.txt (build/src)
 #   make pristine the submodules back at their pinned commits, without changes to tracked files (build directories stay)
 #   make clean    the steps' state, logs and output (build/stamps, build/logs, build/out)
@@ -16,7 +17,7 @@
 SHELL := /bin/bash
 RUN := python3 mk/run.py $(if $(REDO),--redo $(REDO)) $(if $(ONLY),--only $(ONLY))
 
-.PHONY: build install steps list check sources pristine clean
+.PHONY: build install steps list check swift-test sources pristine clean
 
 steps:
 	$(RUN)
@@ -32,6 +33,9 @@ list:
 
 check:
 	python3 mk/check.py $(CHECK)
+
+swift-test:
+	swift test --package-path tests/swift --scratch-path build/obj/swift-tests
 
 sources:
 	tools/src.sh --all
