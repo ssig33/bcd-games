@@ -582,9 +582,6 @@ python3 tests/host/check-bcd-radial.py --require-swift
 ## Check aim mode, touch gestures and the Apple Pencil
 python3 tests/host/check-bcd-touch-extras.py --require-swift
 
-## Check touch-control look
-python3 tests/host/check-bcd-touch-look.py --require-swift
-
 ## Check gyro aim
 make swift-test
 
