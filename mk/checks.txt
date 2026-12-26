@@ -94,9 +94,6 @@ python3 tests/host/check-recommended-catalog.py --require-swift
 ## Check the background CPU limit row
 python3 tests/host/check-background-cpu.py --require-swift
 
-## Check End the game now
-python3 tests/host/check-session-force-end.py --require-swift
-
 ## Check the section-backed GDI table
 python3 tests/host/check-dock-gdi-section.py
 

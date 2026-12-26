@@ -8,7 +8,7 @@
 //  A game that ignores Close (round 707, G1-S15: Hollow Knight, DEQCHZ; 31 of 330 archive logs with a close request show no return
 //  to the library a minute later): the player pressed Quit game, BCD posted Alt+F4, and the game never ended, so the only way out
 //  was to kill BCD. The rules below say when BCD offers "End the game now" and what it says. Foundation only and pure
-//  (tests/host/check-session-force-end.py): what the library knows goes in, a phase comes out. LibraryModel (Library.swift) keeps the clocks,
+//  (tests/swift/Tests/MadeiraCoreTests/SessionForceEndTests.swift): what the library knows goes in, a phase comes out. LibraryModel (Library.swift) keeps the clocks,
 //  logs, and ends the session the way the app already ends one that nothing of the game is left in (wine_session_dock_game_quit:
 //  the player's quit, not a crash); the in-game menu (BCDSessionLive.swift) shows the row.
 //
