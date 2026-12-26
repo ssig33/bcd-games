@@ -983,9 +983,6 @@ python3 tests/host/check-vt-interp.py
 ## Check scheduler hints
 python3 tests/host/check-sched-hints.py
 
-## Check the drive speed test
-python3 tests/host/check-drive-speed.py
-
 ## Check the cloud page's list of waiting saves
 python3 tests/host/check-cloud-pending.py
 

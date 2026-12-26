@@ -8,7 +8,7 @@ import Foundation
 
 // How fast a drive is as BCD uses it (Settings > Storage > External drives > Test speed), and whether a Steam download to a slow
 // drive is written with fewer writers (bcd.cfg drive-gentle-writes = 1; off by default). Plain: nothing here knows the app's drives
-// or its settings, so the preview build and tests/host/bcd_drive_speed_checks.swift use this file as it is.
+// or its settings, so the preview build and tests/swift use this file as it is.
 
 /// A short, honest measurement of a drive as BCD uses it: a sequential write (with the drive made to finish it), a sequential read
 /// that skips the system's cache, and how many small files it can create per second (what preparing a download does thousands of
