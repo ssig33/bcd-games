@@ -69,6 +69,11 @@ Upstream was last read up to `f9bff57` (2026-12-14, after v0.81). Taken from it:
 - Upstream is LGPL-2.1-or-later after v0.80: record what was taken in `dxmt/LICENSE-MADEIRA.md`.
 - Push the fork's branches before this repository, or the pins cannot be fetched.
 
+### Following upstream Wine, FEX-Emu and Mesa
+
+- When taking an upstream commit into a fork (`bcd-wine`, `bcd-fex`, `bcd-mesa`), make one commit per upstream commit, keep its author and author date, and add `(cherry picked from commit <full hash> of <repository>)`: `wine/wine` (gitlab.winehq.org), `FEX-Emu/FEX` (github.com) or `mesa/mesa` (gitlab.freedesktop.org).
+- When the patch does not apply, make the same change by hand and keep the author and that line all the same. When only a part was taken, say which.
+
 ### Following Madeira
 
 Upstream (`willfaust/Madeira`) was last read up to `f19336c` (2026-12-24, 0.3.6). BCD had ported v0.2.0 (`5fda6a0`) and later pull requests by hand; `THIRD-PARTY-NOTICES.md` ("Code from Madeira after BCD's fork") records everything taken.
