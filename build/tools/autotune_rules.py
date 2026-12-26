@@ -14464,7 +14464,7 @@ RULES = [
                   "those from GOG before build 632: update BCD, then use Repair on the game's page, which downloads them and installs them at "
                   "the game's next start.",
         "evidence": ["the-witcher-2-gog-redistributable-2026-11-02 (Send Log HSGX5P, build 622: Launcher.exe, mfc100u.dll not found)",
-                     "tests/host/check-gog-setup.py: the redistributables of a build are planned, downloaded and installed once"],
+                     "tests/swift/Tests/MadeiraCoreTests/GOGSetupTests.swift: the redistributables of a build are planned, downloaded and installed once"],
     },
     # W-VIRT (night round 2026-11-11; engine fixes in build/ntdll-unix/virtual_ios.c, every rule fixedIn 652) -------------------------------
     {

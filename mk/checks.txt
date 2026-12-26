@@ -91,26 +91,11 @@ python3 tests/host/check-content-engine.py --require-swift
 ## Check GOG
 python3 tests/host/check-gog.py --require-swift
 
-## Check GOG's install script
-python3 tests/host/check-gog-script.py --require-swift
-
-## Check GOG's redistributables
-python3 tests/host/check-gog-setup.py --require-swift
-
-## Check GOG's DLC, updates and repair
-python3 tests/host/check-gog-update.py --require-swift
-
-## Check GOG Galaxy features
-python3 tests/host/check-gog-galaxy.py --require-swift
-
 ## Check GOG generation 1
 python3 tests/host/check-gog-gen1.py --require-swift
 
 ## Check Epic Games
 python3 tests/host/check-epic.py --require-swift --require-preview
-
-## Check Epic's cloud saves
-python3 tests/host/check-epic-cloud.py --require-swift
 
 ## Check BCD Host
 python3 tests/host/check-bcd-host.py
