@@ -6,8 +6,8 @@
 //  Madeira
 //
 //  Settings › Feedback: whether the log of the last game goes with a message, and the words that say so (round 707, a player's
-//  bug reports that could not be matched to a session). Foundation only: tests/host/check-feedback-attach.py compiles it with
-//  tests/host/bcd_feedback_attach_checks.swift.
+//  bug reports that could not be matched to a session). Foundation only: tested by
+//  tests/swift/Tests/MadeiraCoreTests/FeedbackAttachTests.swift.
 //
 //  A bug report carries the newest game log unless the person turns that off, and the choice is kept: it is the option, on
 //  until it is turned off. The log is the one Settings › Logs would send, sent first through the existing upload (LogUpload.send,
