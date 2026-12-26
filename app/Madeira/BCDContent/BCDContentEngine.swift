@@ -35,9 +35,25 @@ struct BCDContentOptions: Sendable {
     var verifyFiles = false
     /// The first wait before a retry, doubled each time up to 8 s (the host checks use 0).
     var backoff: Double = 0.5
+    /// Chunks whose bytes are on the device already (an update's unchanged pieces). Used only with `verifyFiles`.
+    var local: BCDContentLocal?
     var freeSpace: @Sendable (URL) -> Int64? = { BCDContentEngine.freeSpace($0) }
     /// Whether the staging folder is on the device's own volume (false: an external drive). Replaced by the host checks.
     var onDevice: @Sendable (URL) -> Bool = { BCDContentEngine.onDevice($0) }
+}
+
+/// Where the bytes of a plan's chunks already are on the device: in the files of the installed game the plan updates. The
+/// engine copies such a chunk's parts into the staged files instead of fetching it. Copied bytes are checked by the files'
+/// own checksums at the end (`verifyFiles`); the chunks of a file that fails are then fetched.
+struct BCDContentLocal: Codable, Equatable, Sendable {
+    struct Place: Codable, Equatable, Sendable {
+        /// Relative to `folder`, as the device spells it.
+        var path: String
+        var offset: Int64
+    }
+    var folder: URL
+    /// By chunk: the place of each of its parts, in the order of the plan's parts.
+    var places: [Int: [Place]]
 }
 
 /// The store-neutral download: plan in, checked files in a staging folder out.
@@ -174,8 +190,10 @@ enum BCDContentEngine {
             }
             let doneBytes = done.reduce(Int64(0)) { $0 + plan.chunks[$1].fetchSize }
             let meter = BCDContentMeter(done: doneBytes, total: plan.downloadBytes)
+            // The first round takes what the device has; a file that then fails its check is fetched.
+            let local = round == 0 && options.verifyFiles ? options.local : nil
             let run = BCDContentRun(plan: plan, index: index, stage: stage, journal: journal, pending: pending,
-                                    options: options, meter: meter)
+                                    options: options, meter: meter, local: local)
             let reporter = Task {
                 while !Task.isCancelled {
                     progress(meter.progress(.downloading))
@@ -271,6 +289,8 @@ final class BCDContentMeter: @unchecked Sendable {
     private let lock = NSLock()
     private var done: Int64
     private var inFlight: Int64 = 0
+    /// The part of `done` that was copied on the device in this run: not download speed.
+    private var copied: Int64 = 0
     private let total: Int64
     private var samples: [(Date, Int64)] = []
 
@@ -282,16 +302,18 @@ final class BCDContentMeter: @unchecked Sendable {
     func add(_ bytes: Int64) { lock.lock(); inFlight += bytes; lock.unlock() }
     func drop(_ bytes: Int64) { lock.lock(); inFlight -= bytes; lock.unlock() }
     func finished(fetched: Int64, size: Int64) { lock.lock(); inFlight -= fetched; done += size; lock.unlock() }
+    func copied(size: Int64) { lock.lock(); done += size; copied += size; lock.unlock() }
 
     func progress(_ phase: BCDContentProgress.Phase) -> BCDContentProgress {
         lock.lock()
         defer { lock.unlock() }
         let now = Date(), bytes = min(total, done + max(0, inFlight))
-        samples.append((now, bytes))
+        let fetched = bytes - copied
+        samples.append((now, fetched))
         samples.removeAll { now.timeIntervalSince($0.0) > 3 }
         var speed = 0.0
         if let first = samples.first, now.timeIntervalSince(first.0) > 0.5 {
-            speed = Double(bytes - first.1) / now.timeIntervalSince(first.0)
+            speed = Double(fetched - first.1) / now.timeIntervalSince(first.0)
         }
         return BCDContentProgress(phase: phase, doneBytes: bytes, totalBytes: total, bytesPerSecond: max(0, speed))
     }
@@ -306,6 +328,7 @@ private actor BCDContentRun {
     let journal: BCDContentJournal
     let options: BCDContentOptions
     let meter: BCDContentMeter
+    let local: BCDContentLocal?
     private var pending: [Int]
     private var next = 0
     private var unsynced: [Int] = []
@@ -316,7 +339,7 @@ private actor BCDContentRun {
     private(set) var finishedChunks = Set<Int>()
 
     init(plan: BCDContentPlan, index: BCDContentPlan.Index, stage: URL, journal: BCDContentJournal, pending: [Int],
-         options: BCDContentOptions, meter: BCDContentMeter) {
+         options: BCDContentOptions, meter: BCDContentMeter, local: BCDContentLocal?) {
         self.plan = plan
         self.index = index
         self.stage = stage
@@ -324,6 +347,7 @@ private actor BCDContentRun {
         self.pending = pending
         self.options = options
         self.meter = meter
+        self.local = local
     }
 
     private func take() -> Int? {
@@ -338,9 +362,13 @@ private actor BCDContentRun {
         defer { stream.close() }
         let writer = BCDChunkWriter(plan: plan, index: index, stage: stage, meter: meter)
         defer { writer.close() }
+        let copier = local.map { BCDLocalCopier(plan: plan, index: index, stage: stage, local: $0) }
+        defer { copier?.close() }
         while let chunk = await take() {
-            try await fetch(chunk, writer: writer, stream: stream, source: source, health: health)
-            try await finished(chunk)
+            try Task.checkCancellation()
+            let copied = try copier?.copy(chunk) ?? false
+            if !copied { try await fetch(chunk, writer: writer, stream: stream, source: source, health: health) }
+            try await finished(chunk, copied: copied)
         }
     }
 
@@ -392,9 +420,9 @@ private actor BCDContentRun {
         throw BCDContentError.chunkFailed(last)
     }
 
-    private func finished(_ c: Int) throws {
+    private func finished(_ c: Int, copied: Bool) throws {
         let chunk = plan.chunks[c]
-        meter.finished(fetched: chunk.fetchSize, size: chunk.fetchSize)
+        if copied { meter.copied(size: chunk.fetchSize) } else { meter.finished(fetched: chunk.fetchSize, size: chunk.fetchSize) }
         unsynced.append(c)
         for part in plan.parts[index.partRanges[c]] { touched.insert(part.file) }
         unsyncedBytes += chunk.size
@@ -439,6 +467,79 @@ private actor BCDContentRun {
         unsynced.removeAll()
         touched.removeAll()
         unsyncedBytes = 0
+    }
+}
+
+/// Copies the parts of chunks the device already has into the staged files (one per worker).
+final class BCDLocalCopier {
+    private let plan: BCDContentPlan
+    private let index: BCDContentPlan.Index
+    private let stage: URL
+    private let local: BCDContentLocal
+    private var sources: [String: Int32] = [:]
+    private var targets: [Int: Int32] = [:]
+    private var buffer = [UInt8](repeating: 0, count: 1 << 20)
+
+    init(plan: BCDContentPlan, index: BCDContentPlan.Index, stage: URL, local: BCDContentLocal) {
+        self.plan = plan
+        self.index = index
+        self.stage = stage
+        self.local = local
+    }
+
+    deinit { close() }
+
+    /// Copies chunk `c`'s parts; false when the device does not have all of them (the chunk is then fetched). Only a failed write throws.
+    func copy(_ c: Int) throws -> Bool {
+        guard let places = local.places[c] else { return false }
+        let parts = plan.parts[index.partRanges[c]]
+        guard places.count == parts.count else { return false }
+        for (part, place) in zip(parts, places) {
+            guard let source = source(place.path) else { return false }
+            let target = try target(part.file)
+            var done: Int64 = 0
+            while done < part.length {
+                let n = buffer.withUnsafeMutableBytes { pread(source, $0.baseAddress!, min($0.count, Int(part.length - done)), off_t(place.offset + done)) }
+                if n < 0, errno == EINTR { continue }
+                guard n > 0 else { return false }
+                var written = 0
+                while written < n {
+                    let w = buffer.withUnsafeBytes { pwrite(target, $0.baseAddress! + written, n - written, off_t(part.fileOffset + done) + off_t(written)) }
+                    if w < 0 {
+                        if errno == EINTR { continue }
+                        throw errno == ENOSPC ? BCDContentError.diskFull : BCDContentError.io(errno)
+                    }
+                    written += w
+                }
+                done += Int64(n)
+            }
+        }
+        return true
+    }
+
+    private func source(_ path: String) -> Int32? {
+        if let fd = sources[path] { return fd }
+        if sources.count >= 8 { for fd in sources.values { Darwin.close(fd) }; sources.removeAll() }
+        let fd = open(local.folder.appendingPathComponent(path).path, O_RDONLY | O_NOFOLLOW)
+        guard fd >= 0 else { return nil }
+        sources[path] = fd
+        return fd
+    }
+
+    private func target(_ file: Int) throws -> Int32 {
+        if let fd = targets[file] { return fd }
+        if targets.count >= 8 { for fd in targets.values { Darwin.close(fd) }; targets.removeAll() }
+        let fd = open(stage.appendingPathComponent(plan.files[file].path).path, O_WRONLY | O_NOFOLLOW)
+        guard fd >= 0 else { throw BCDContentError.io(errno) }
+        targets[file] = fd
+        return fd
+    }
+
+    func close() {
+        for fd in sources.values { Darwin.close(fd) }
+        for fd in targets.values { Darwin.close(fd) }
+        sources.removeAll()
+        targets.removeAll()
     }
 }
 
