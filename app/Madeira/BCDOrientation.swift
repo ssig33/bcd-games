@@ -15,8 +15,8 @@ import UIKit
 // the device when the session ends. The choice is the game's own when it has one (its page), else the one in
 // Settings; Settings keeps it in bcd.cfg as `orientation-lock`, a game's page in its library entry.
 //
-// This file is the choice and the rule that picks it (plain Swift: tests/host/check-bcd-orientation.py compiles it
-// on the Mac and runs it) and, under UIKit, the lock itself: the app delegate answers which orientations the
+// This file is the choice and the rule that picks it (plain Swift: tests/swift/Tests/MadeiraCoreTests/OrientationTests.swift tests it
+// on the Mac) and, under UIKit, the lock itself: the app delegate answers which orientations the
 // windows may take, and the scenes are asked to turn. BCDOrientationLive.swift joins it to the engine.
 
 /// What a session does with the orientation.
