@@ -195,7 +195,7 @@ make check
 
 - `mk/checks.txt` holds the checks, one `## <name>` block of shell commands each. `mk/check.py` runs them in parallel after `mk/env.sh` (logs in `build/logs/check/NNN.log`).
 - `mk/check-tools.sh` runs first and makes what the checks need besides the build: ffmpeg, LLVM 15 and dxc for the Mac, winedump, the Wine Mono archive, and two Docker images. `bcd-host-wine` (`tests/host/wine`) is Wine for arm64 Linux with FEX and runs x86-64 and ARM64EC Windows code (`tests/host/host_wine.py`); `bcd-host-amd64` (`tests/host/amd64`) is x86-64 Linux.
-- `tests/swift` is a Swift package that tests plain Swift files of the app on the Mac with Swift Testing. To test a file that compiles without the rest of the app, add a symbolic link to it in `tests/swift/Sources/MadeiraCore` and its tests in `tests/swift/Tests/MadeiraCoreTests`; `mk/checks.txt` needs no new entry.
+- `tests/swift` is a Swift package that tests plain Swift files of the app on the Mac with Swift Testing. To test a file that compiles without the rest of the app, add a symbolic link to it in `tests/swift/Sources/MadeiraCore` and its tests in `tests/swift/Tests/MadeiraCoreTests`; `mk/checks.txt` needs no new entry. `Sources/MadeiraMidi` builds the MIDI driver and synthesizer of `build/ntdll-unix` (C and Objective-C) for `Tests/MadeiraMidiTests`.
 - Some checks need the archived app (`make build` first). Tests that read sources read the submodules and the worktrees in `build/src`.
 
 ### Prebuilt seed
@@ -206,7 +206,6 @@ To change a file the build does not produce (for example after rebuilding the te
 
 ### Known issues
 
-- `check-midi-synth` sometimes fails on macOS: the memory measured after closing the synthesizer does not go down.
 - After an Xcode or Homebrew meson update, build directories made with the old SDK or meson can fail; delete them so they are recreated (for example `build/mesa-ios/obj`, `wine/build-arm64ec`, `wine/build-i386`, `FEX/build-arm64ec`, `FEX/build-wow64`, `dxmt/build-pe-i386`, the worktrees' build directories).
 
 ### Reading logs from the device

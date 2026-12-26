@@ -564,7 +564,7 @@ python3 tests/host/check-bcd-file-names.py --require-swift
 ## Check the BCD in-game menu items
 python3 tests/host/check-bcd-menu-items.py --require-swift
 
-## Check the app's plain Swift files (tests/swift)
+## Check the Swift tests (tests/swift)
 make swift-test
 
 ## Check Look like this GPU
@@ -790,9 +790,6 @@ python3 tests/host/check-midi-driver.py
 
 ## Check the Windows language of a game
 python3 tests/host/check-japanese-locale.py
-
-## Check the MIDI synthesizer against Apple's
-python3 tests/host/check-midi-synth.py
 
 ## Check the save backups
 python3 tests/host/check-game-saves.py --require-swift

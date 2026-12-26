@@ -4,7 +4,7 @@
 # BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 """MIDI music (round 603): the driver side (build/ntdll-unix/bcd_midi_ios.c, bcd_midi_ios.h).
 
-No Wine runs and no sound plays; tests/host/check-midi-synth.py plays the real synthesizer. Part A runs
+No Wine runs and no sound plays; tests/swift/Tests/MadeiraMidiTests plays the real synthesizer. Part A runs
 tools/fetch-soundfont.sh against local files. Part B compiles the driver on this Mac against a synthesizer that only records what it is told
 (ASan, UBSan, and a ThreadSanitizer run) and sends it winmm's messages in mmdevapi's argument blocks, 64-bit and 32-bit (a guest
 window built from a heap block): open and its notification, running status, program changes, system exclusive with prepare and
