@@ -95,8 +95,8 @@ import Foundation
     @Published var updates = Set<String>()
     /// When each installed game was last compared with Epic's current build.
     var checked: [String: Date] = [:]
-    /// What the player asked of an installed game, until its job has a plan that says so.
-    var requested: [String: BCDEpicJobKind] = [:]
+    /// What the player asked of an installed game, until its job is done or cancelled.
+    lazy var requested = BCDContentRequests<BCDEpicJobKind>(file: Self.folder.appendingPathComponent("requested.json"))
     /// The chunks of a job's plan that the installed game's files hold (set when its plan is made, read for its options).
     var local: [String: BCDContentLocal] = [:]
 

@@ -57,6 +57,36 @@ enum BCDContentLog {
     func jobEnded(title: String, store: String, outcome: BCDContentQueue.Outcome, queueEmpty: Bool)
 }
 
+/// What the player asked of a store's installed games (update or repair), by the game's ID, kept in a file: a job stopped before its
+/// plan was saved goes on as what it was after a restart of BCD.
+@MainActor struct BCDContentRequests<Kind: Codable & Equatable> {
+    private let file: URL
+    private var kinds: [String: Kind]
+
+    init(file: URL) {
+        self.file = file
+        kinds = (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode([String: Kind].self, from: $0) } ?? [:]
+    }
+
+    subscript(id: String) -> Kind? {
+        get { kinds[id] }
+        set {
+            guard kinds[id] != newValue else { return }
+            kinds[id] = newValue
+            save()
+        }
+    }
+
+    private func save() {
+        do {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try JSONEncoder().encode(kinds).write(to: file, options: .atomic)
+        } catch {
+            BCDContentLog.write("[content] could not save what was asked reason=\(BCDContentQueue.reason(error))")
+        }
+    }
+}
+
 /// The stores' downloads: a persistent list of jobs keyed by (store, ID), one running at a time.
 ///
 /// - A Wine session pauses the running job and the queue (memory and I/O belong to the game);

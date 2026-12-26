@@ -287,7 +287,7 @@ extension BCDEpic: BCDContentDriver {
     func blocker(_ key: BCDContentKey) -> String? {
         if !Self.installEnabled { return "Installing Epic games is switched off in this copy of BCD." }
         if !signedIn { return BCDEpicError.signedOut.errorDescription }
-        // An installed game's update or repair is allowed (asked for just now, or found in the job's pending file after a restart).
+        // An installed game's update or repair is allowed (asked for, or found in the job's pending file).
         if installs[key.id] != nil, requested[key.id] == nil, (pendingInfo(key.id)?.kind ?? .install) == .install { return "This game is already installed." }
         return nil
     }
