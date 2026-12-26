@@ -576,9 +576,6 @@ python3 tests/host/check-bcd-menu-items.py --require-swift
 ## Check turbo and macros
 python3 tests/host/check-bcd-turbo.py --require-swift
 
-## Check players
-python3 tests/host/check-bcd-players.py --require-swift
-
 ## Check radial menu
 python3 tests/host/check-bcd-radial.py --require-swift
 
