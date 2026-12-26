@@ -91,9 +91,6 @@ python3 tests/host/check-bcd-hud.py --require-swift
 ## Check the recommended settings catalog
 python3 tests/host/check-recommended-catalog.py --require-swift
 
-## Check the background CPU limit row
-python3 tests/host/check-background-cpu.py --require-swift
-
 ## Check the section-backed GDI table
 python3 tests/host/check-dock-gdi-section.py
 

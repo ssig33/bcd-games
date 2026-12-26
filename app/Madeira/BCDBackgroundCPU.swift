@@ -6,7 +6,7 @@
 //  Madeira
 //
 //  Settings › Memory & performance › In the background › "CPU limit in the background": the rules of that row, Foundation only
-//  (tests/host/check-background-cpu.py compiles this file with tests/host/bcd_background_cpu_checks.swift).
+//  (tests/swift/Tests/MadeiraCoreTests/BackgroundCPUTests.swift tests this file).
 //
 //  While BCD keeps a game or a download running in the background (BackgroundRun.swift), it holds its own CPU use under
 //  bcd.cfg's `background-cpu` percent of one core, 50 when the key is absent (Winios/BackgroundCPUCap.c pauses its threads
