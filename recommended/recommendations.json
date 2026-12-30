@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "version": 109,
-  "generated": "2026-12-29",
+  "version": 114,
+  "generated": "2026-12-30",
   "rules": [
     {
       "id": "turing-complete",
@@ -12815,6 +12815,42 @@
         "Pathogenic (Steam 3808690, Godot 4), 2026-12-29, iPhone19,4, build 1023: \"No support for Typed UAV Load Additional Formats has been found\",",
         "Godot's Direct3D 12 driver refuses the device, Vulkan and OpenGL are absent, and the game ends with its box \"Unable to initialize video",
         "driver\". d3d12-typed-uav-load = 1 reports the option. Not tried on a device. See docs/compatibility/pathogenic.md."
+      ]
+    },
+    {
+      "id": "pukey-goddess-shot-trick",
+      "title": "PUKEY GODDESS SHOT TRICK",
+      "version": 5,
+      "match": {
+        "steamAppIDs": [4150720],
+        "steamFolders": ["pukey_goddess_shot_trick"],
+        "programs": [{"name": "pukey_goddess_shot_trick.exe"}]
+      },
+      "config": [
+        "# BCD's recommended settings for PUKEY GODDESS SHOT TRICK.",
+        "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
+        "env.MADEIRA_EC_HOOK_TRACE = 0",
+        "env.MADEIRA_VCRT_ARM64_KEY = 14.50.35719.0",
+        "oversize-reserve = 1",
+        "oversize-reserve-min-mb = 32768",
+        "oversize-reserve-sparse = 1",
+        "env.MADEIRA_CAGE_RELEASE = 2",
+        "env.MADEIRA_OPTIN_DLLS = msmpeg2vdec,msauddecmft",
+        "env.MADEIRA_KEYED_EVENT_PER_PROCESS = 1"
+      ],
+      "notes": [
+        "PUKEY GODDESS SHOT TRICK (Steam 4150720, Unreal Engine 5), 2026-12-30, build 1023. With all these lines the game draws at 60 FPS and its",
+        "movies are decoded without errors (iPhone, build 1023).",
+        "env.MADEIRA_VCRT_ARM64_KEY: the start-up program runs the game's own vc_redist.arm64.exe (14.50.35719.0) at every start, and when that",
+        "fails (0x8007006d, \"Failed to read ACK from pipe\") it ends with 0x232c without starting the game. The line writes the ARM64 Visual C++",
+        "runtime's entry with that installer's version; = 1 would write 14.44.35211.0, which is older.",
+        "oversize-reserve: the game reserves 48 GB in one piece at start; refused, it waits forever. With a real part of 30 GB, its commit 44 GB",
+        "into the reserve fails (\"Ran out of memory allocating 28672\"); oversize-reserve-sparse = 1 holds real address space at every 1 GB.",
+        "env.MADEIRA_CAGE_RELEASE = 2: the 8 GB kept for a Chromium cage (0x7200000000) blocks strides 1 to 8 of that reserve; without it all 48",
+        "are held.",
+        "env.MADEIRA_OPTIN_DLLS: the movies are MP4 (H.264 and AAC) in Unreal's Electra player, which needs msmpeg2vdec.dll and msauddecmft.dll.",
+        "env.MADEIRA_KEYED_EVENT_PER_PROCESS = 1: the audio and video decoders start at the same time and race on one InitOnce; without the line",
+        "the audio decoder's thread stops in RtlRunOnceExecuteOnce (c0000005), as in Control."
       ]
     },
     {
