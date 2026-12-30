@@ -3,8 +3,8 @@
 # worktree shares that submodule's objects) or a URL (the repository is kept bare in ~/.cache/bcd/git).
 # Each commit is reachable from a bcd/* branch of its repository.
 # name                         repository                             commit
-fex-xtajit64                   FEX                                    a311ebd6bad6bfb94720fe2fdd5d2559e10d30a2
-fex-xtajit-wow64               FEX                                    ae1da7d9937c8a91bb1097afa91415a883f3241a
+fex-xtajit64                   FEX                                    87744bb39b14199636b4f94de0f7f28ee501b26a
+fex-xtajit-wow64               FEX                                    94d8b585f449d174c512a1cbbef7de3f6fb8a16e
 dxmt-base                      dxmt                                   55cecd983b1dc224a9cbd84ed4c682eb26a37ac7
 dxmt-dxgi-src                  dxmt                                   7872a5d41c874e70eb382a6cf5c7dc0473fc90da
 dxmt-d3d11-src                 dxmt                                   e10e93a52aab0973bad11739cc662c5b8aa43255

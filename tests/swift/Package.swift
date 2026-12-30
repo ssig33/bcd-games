@@ -5,7 +5,8 @@
 // app/Madeira/Winios/WiniosGamepad.c; Sources/MadeiraMidi builds build/ntdll-unix/bcd_midi_ios.c and bcd_midi_synth_ios.m, the
 // synthesizer with its offline renderer; Sources/MadeiraFaultDiag builds the fault reports of build/ntdll-unix (ios_*_diag.h);
 // Sources/MadeiraNtdll builds decisions of build/ntdll-unix (ios_hint_storm.h, ios_thr_isolate.h, ios_zero_bits.h, ios_exit_code.h,
-// ios_exiting_status.h, ios_totalphys_cap.h, ios_va_pressure.h, ios_wow_mono.h, ios_cage_release.h, ios_guard_neighbour.h) and its aux-IAT heal (ios_aux_iat_heal.h, ios_jit_translate.h).
+// ios_exiting_status.h, ios_totalphys_cap.h, ios_va_pressure.h, ios_wow_mono.h, ios_cage_release.h, ios_guard_neighbour.h, ios_audio_period.h,
+// ios_jit_image_layout.h) and its aux-IAT heal (ios_aux_iat_heal.h, ios_jit_translate.h).
 import PackageDescription
 
 let package = Package(

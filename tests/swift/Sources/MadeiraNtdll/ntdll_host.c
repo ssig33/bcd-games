@@ -23,6 +23,20 @@
 #include "../../../../build/ntdll-unix/ios_cage_release.h"
 #include "../../../../build/ntdll-unix/ios_guard_neighbour.h"
 
+typedef int64_t REFERENCE_TIME;
+#include "../../../../build/ntdll-unix/ios_audio_period.h"
+
+/* the parts of winnt.h's PE headers that the layout reads, at their places in the file */
+typedef struct { uint16_t e_magic, e_rest[29]; int32_t e_lfanew; } IMAGE_DOS_HEADER;
+typedef struct { uint16_t Machine, NumberOfSections; uint32_t rest[3]; uint16_t SizeOfOptionalHeader, Characteristics; } IMAGE_FILE_HEADER;
+typedef struct { uint32_t Signature; IMAGE_FILE_HEADER FileHeader; } IMAGE_NT_HEADERS;
+typedef struct { uint8_t Name[8]; union { uint32_t VirtualSize; } Misc; uint32_t VirtualAddress, rest[5], Characteristics; } IMAGE_SECTION_HEADER;
+#define IMAGE_DOS_SIGNATURE 0x5a4d
+#define IMAGE_NT_SIGNATURE 0x4550
+#define IMAGE_SCN_MEM_WRITE 0x80000000u
+#define IMAGE_FIRST_SECTION(nt) ((const IMAGE_SECTION_HEADER *)((const char *)((nt) + 1) + (nt)->FileHeader.SizeOfOptionalHeader))
+#include "../../../../build/ntdll-unix/ios_jit_image_layout.h"
+
 /* once as the app builds it, once without WINE_IOS */
 #define WINE_IOS 1
 #include "../../../../build/ntdll-unix/ios_exit_code.h"
@@ -112,6 +126,12 @@ int wow_unity_plain(void) { return ios_wow_unity_plain(); }
 
 int cage_boot_skip(void) { return ios_cage_boot_skip(); }
 int guard_is_neighbour( int guarded, int committed, int wow ) { return ios_guard_is_neighbour( guarded, committed, wow ); }
+
+int64_t engine_period(void) { return ios_engine_period(); }
+int64_t engine_min_period( int64_t period ) { return ios_engine_min_period( period ); }
+
+size_t jit_data_align_delta( const void *image, size_t image_size ) { return ios_jit_data_align_delta( image, image_size ); }
+size_t jit_tramp_offset( size_t offset, size_t image_alloc, size_t data_delta ) { return ios_jit_tramp_offset( offset, image_alloc, data_delta ); }
 
 int low_reserve_taken( unsigned int status, unsigned long wanted, unsigned int type ) { return ios_low_reserve_taken( status, wanted, type ); }
 int apc_context_refused( unsigned int flags ) { return ios_apc_context_refused( flags ); }

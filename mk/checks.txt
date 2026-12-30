@@ -1280,9 +1280,6 @@ python3 tests/host/check-ea-thread-reap.py
 ## Check x18 signed loads
 python3 tests/host/check-x18-signed-load.py
 
-## Check where x18 trampolines start after a .data-shifted image
-python3 tests/host/check-x18-tramp-align.py
-
 ## Check images based between 4 GB and the start of the address space
 python3 tests/host/check-subfloor-high.py
 
@@ -1665,9 +1662,6 @@ python3 tests/host/check-query-clip.py
 
 ## Check the KUSER register switch
 python3 tests/host/check-kuser-keep-regs.py
-
-## Check the audio engine period
-python3 tests/host/check-audio-period.py
 
 ## Check the thermal frame cap
 python3 tests/host/check-thermal-cap.py --require-swift

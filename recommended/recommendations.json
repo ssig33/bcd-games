@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "version": 114,
-  "generated": "2026-12-30",
+  "version": 116,
+  "generated": "2026-12-31",
   "rules": [
     {
       "id": "turing-complete",
@@ -10077,7 +10077,7 @@
     {
       "id": "lego-city-undercover",
       "title": "LEGO City Undercover",
-      "version": 1,
+      "version": 2,
       "minBuild": 660,
       "match": {
         "steamAppIDs": [578330],
@@ -10088,13 +10088,21 @@
         "# BCD's recommended settings for LEGO City Undercover.",
         "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
         "env.MADEIRA_EC_HOOK_TRACE = 0",
-        {"line": "env.MADEIRA_D3D11_SRC = 1", "minBuild": 660}
+        {"line": "env.MADEIRA_D3D11_SRC = 1", "minBuild": 660},
+        "env.MADEIRA_DXGI_SRC = 1",
+        "env.DXMT_WSI_MODE_TABLE = 1",
+        "env.DXMT_WSI_MONITOR_IDENTITY = 1",
+        "env.DXMT_MODE_LIST_ANY_BPP = 1"
       ],
       "notes": [
         "LEGO City Undercover (Steam 578330, LEGOLCUR_DX11.exe, 64-bit Direct3D 11), round 660, build 653 (Send Logs X025QA, 5MB6KT, 8WY1G4,",
         "QFDQB1, 536JZ2): the first Present gave CAMetalLayer pixel format 0 and iOS ended the app ('CAMetalLayerInvalid ... invalid pixel",
         "format 0'). BCD's fix (tools/patch-dxmt-layer-format.py) was in the 32-bit DLLs only; from build 660 d3d11-src.dll has it, and this",
-        "line selects d3d11-src.dll. Not tried on a device yet."
+        "line selects d3d11-src.dll. Not tried on a device yet.",
+        "Version 2 (2026-12-31, from Madeira's list by Pablo García Santamaría, commit 4ccdbc5): at 1112x832 DXGI lists three modes, and the game",
+        "stops about 2 s in at +0x4441b5 (c0000005): it uses a swap chain it never made. With Windows' own mode list and monitor it started in Madeira",
+        "0.3.23 on an iPad17,3; the three DXMT lines were tried together. DXMT_MODE_LIST_ANY_BPP is in dxgi-src.dll only, which MADEIRA_DXGI_SRC",
+        "selects. Not tried on a device with BCD yet."
       ]
     },
     {
@@ -12851,6 +12859,49 @@
         "env.MADEIRA_OPTIN_DLLS: the movies are MP4 (H.264 and AAC) in Unreal's Electra player, which needs msmpeg2vdec.dll and msauddecmft.dll.",
         "env.MADEIRA_KEYED_EVENT_PER_PROCESS = 1: the audio and video decoders start at the same time and race on one InitOnce; without the line",
         "the audio decoder's thread stops in RtlRunOnceExecuteOnce (c0000005), as in Control."
+      ]
+    },
+    {
+      "id": "ftl-faster-than-light",
+      "title": "FTL: Faster Than Light",
+      "version": 1,
+      "match": {
+        "steamAppIDs": [212680],
+        "steamFolders": ["ftl faster than light"],
+        "programs": [{"name": "ftlgame.exe"}]
+      },
+      "config": [
+        "# BCD's recommended settings for FTL: Faster Than Light.",
+        "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
+        "env.MADEIRA_EC_HOOK_TRACE = 0",
+        {"line": "env.FEX_MULTIBLOCK = 0", "minBuild": 630}
+      ],
+      "notes": [
+        "FTL: Faster Than Light (Steam 212680, a 32-bit game), 2026-12-31. The program unpacks its own code at the start. FEX-Emu's own list for this game",
+        "(commit ea22d1c2, issue #6250) has the same line: with blocks translated together the Windows version cannot load a function from",
+        "KERNEL32.dll. Send Log 5R6ZKZ stops in the same start-up code (auto-tune's wow-protector-entry-block-multiblock0). Translation is slower",
+        "with the line. Not tried on a device yet."
+      ]
+    },
+    {
+      "id": "bejeweled-deluxe",
+      "title": "Bejeweled Deluxe",
+      "version": 1,
+      "match": {
+        "steamAppIDs": [3350],
+        "steamFolders": ["bejeweled deluxe"],
+        "programs": [{"name": "winbej.exe"}]
+      },
+      "config": [
+        "# BCD's recommended settings for Bejeweled Deluxe.",
+        "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
+        "env.MADEIRA_EC_HOOK_TRACE = 0",
+        {"line": "env.FEX_X87REDUCEDPRECISION = 0", "minBuild": 580}
+      ],
+      "notes": [
+        "Bejeweled Deluxe (Steam 3350, a 32-bit game), 2026-12-31. FEX-Emu's own list for this game (commit 4747e8c8, issue #6253) turns the exact x87 on:",
+        "without it the game ends with \"Unable to load function <garbage> (KERNEL32.dll)\". BCD runs 32-bit games with the fast x87 mode unless this",
+        "line says 0. WinBej.exe starts the game's own program, popcapgame1.exe, a name other PopCap games have too. Not tried on a device yet."
       ]
     },
     {
