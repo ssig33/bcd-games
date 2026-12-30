@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "version": 114,
-  "generated": "2026-12-30",
+  "version": 115,
+  "generated": "2026-12-31",
   "rules": [
     {
       "id": "turing-complete",
@@ -10077,7 +10077,7 @@
     {
       "id": "lego-city-undercover",
       "title": "LEGO City Undercover",
-      "version": 1,
+      "version": 2,
       "minBuild": 660,
       "match": {
         "steamAppIDs": [578330],
@@ -10088,13 +10088,21 @@
         "# BCD's recommended settings for LEGO City Undercover.",
         "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
         "env.MADEIRA_EC_HOOK_TRACE = 0",
-        {"line": "env.MADEIRA_D3D11_SRC = 1", "minBuild": 660}
+        {"line": "env.MADEIRA_D3D11_SRC = 1", "minBuild": 660},
+        "env.MADEIRA_DXGI_SRC = 1",
+        "env.DXMT_WSI_MODE_TABLE = 1",
+        "env.DXMT_WSI_MONITOR_IDENTITY = 1",
+        "env.DXMT_MODE_LIST_ANY_BPP = 1"
       ],
       "notes": [
         "LEGO City Undercover (Steam 578330, LEGOLCUR_DX11.exe, 64-bit Direct3D 11), round 660, build 653 (Send Logs X025QA, 5MB6KT, 8WY1G4,",
         "QFDQB1, 536JZ2): the first Present gave CAMetalLayer pixel format 0 and iOS ended the app ('CAMetalLayerInvalid ... invalid pixel",
         "format 0'). BCD's fix (tools/patch-dxmt-layer-format.py) was in the 32-bit DLLs only; from build 660 d3d11-src.dll has it, and this",
-        "line selects d3d11-src.dll. Not tried on a device yet."
+        "line selects d3d11-src.dll. Not tried on a device yet.",
+        "Version 2 (2026-12-31, from Madeira's list by Pablo García Santamaría, commit 4ccdbc5): at 1112x832 DXGI lists three modes, and the game",
+        "stops about 2 s in at +0x4441b5 (c0000005): it uses a swap chain it never made. With Windows' own mode list and monitor it started in Madeira",
+        "0.3.23 on an iPad17,3; the three DXMT lines were tried together. DXMT_MODE_LIST_ANY_BPP is in dxgi-src.dll only, which MADEIRA_DXGI_SRC",
+        "selects. Not tried on a device with BCD yet."
       ]
     },
     {
