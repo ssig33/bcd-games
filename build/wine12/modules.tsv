@@ -510,6 +510,7 @@ arm64ec	sspicli.dll	dlls/sspicli/arm64ec-windows/sspicli.dll
 arm64ec	sxs-optin.dll	dlls/sxs/arm64ec-windows/sxs.dll
 arm64ec	tbs-optin.dll	dlls/tbs/arm64ec-windows/tbs.dll
 arm64ec	tdh-optin.dll	dlls/tdh/arm64ec-windows/tdh.dll
+arm64ec	tbs.dll	dlls/tbs/arm64ec-windows/tbs.dll
 arm64ec	twinapi.appcore-optin.dll	dlls/twinapi.appcore/arm64ec-windows/twinapi.appcore.dll
 arm64ec	ucrtbase.dll	dlls/ucrtbase/arm64ec-windows/ucrtbase.dll
 arm64ec	uiautomationcore.dll	dlls/uiautomationcore/arm64ec-windows/uiautomationcore.dll
