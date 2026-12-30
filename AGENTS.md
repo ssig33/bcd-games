@@ -81,7 +81,7 @@ Upstream was last read up to `f9bff57` (2026-12-14, after v0.81). Taken from it:
 Last read:
 
 - Wine: up to `4b6832c7412` (2026-12-23, after 12.0-rc3; `9f5592c7bc5` on `bcd/main`); all of it is taken.
-- FEX-Emu: up to `77f89219b` (2026-12-30, after FEX-2612.1). The forks contain FEX-2612.1 (`89de35899`); `58d15b39` is taken after it, on `bcd/xtajit64` and `bcd/xtajit-wow64`.
+- FEX-Emu: up to `77f89219b` (2026-12-30, after FEX-2612.1). The forks contain FEX-2612.1 (`89de35899`); `58d15b39` and `82cbe1647` (the lines for a handled unaligned atomic only) are taken after it, on `bcd/xtajit64` and `bcd/xtajit-wow64`.
 - Mesa: up to `466b755` (2026-12-30), where `src/kosmickrisp` is unchanged since `31ffcd5c6` (2026-12-25). `bcd/kosmickrisp-playport` has 28 of its fixes on Mesa `b39d173c`.
 - MoltenVK: up to `5189f8de8` (2026-10-13, where the project gives notice of its deprecation). Both builds are on v1.4.2 (`db6602245`); nothing after it is taken. On hold, fixes for crashes and wrong results that do not apply to the patched branch as they are: `701747d6`, `4aaf4956`, `062a23c6`, `c0af3a56`, `c19c5da1`, `226b6edb`, `cbe49791`.
 
@@ -91,7 +91,7 @@ How to take changes, and what was decided:
 - A Wine variant branch keeps its change as its last single commit: `build/wine12/profiles.py` reads the variant's files from it.
 - KosmicKrisp has its own geometry shaders and image view layouts here (the Playport authors'), so upstream's geometry shader series (`69f345710` and what follows it) is not needed, and fixes to that code are adapted by hand. Not taken: the barrier rework (`e06eb32f0`, `2768560fc`, `674c54fd7`, `8a48e5faf`), which conflicts with the Playport authors' code; `e3f10eabb`, for input attachment intrinsics the base does not have; the macOS 26 workarounds.
 - FEX-Emu `74270a77e` is not needed: nothing here calls `BTCpuSuspendLocalThread`. `72a22a836` is not needed: the app gives FEX the same number of cores (`FEX_MADEIRA_HOST_CORES`).
-- FEX-Emu's game settings (`Source/Steam/AppConfig`): FTL (`ea22d1c2f`) and Bejeweled Deluxe (`4747e8c89`) are rules of the recommended settings. `82cbe1647` (no log line per unaligned access) is not needed: no log has that line. Not taken: SHA512 and CMPCCXADD instructions, the CPUID rework before them.
+- FEX-Emu's game settings (`Source/Steam/AppConfig`): FTL (`ea22d1c2f`) and Bejeweled Deluxe (`4747e8c89`) are rules of the recommended settings. Not taken: SHA512 and CMPCCXADD instructions, the CPUID rework before them.
 - When taking an upstream commit into a fork (`bcd-wine`, `bcd-fex`, `bcd-mesa`), make one commit per upstream commit, keep its author and author date, and add `(cherry picked from commit <full hash> of <repository>)`: `wine/wine` (gitlab.winehq.org), `FEX-Emu/FEX` (github.com) or `mesa/mesa` (gitlab.freedesktop.org).
 - When the patch does not apply, make the same change by hand and keep the author and that line all the same. When only a part was taken, say which.
 
