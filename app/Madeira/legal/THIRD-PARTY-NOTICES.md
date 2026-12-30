@@ -848,6 +848,7 @@ Borderlands 2 (from Madeira #531 by ft7t8drgwf-wq) and Dark Souls: Remastered (f
 2026-11-05; Persona 3 Reload (from Madeira #568 by Henry Morin, with 125hz's follow-up), ported on 2026-11-14;
 Aokana - Four Rhythms Across the Blue and Senren*Banka (from Madeira `4e539c6` and `a70ad47` by allen), ported on 2026-12-26, and Aokana's real thread suspension (from Madeira `0db83b8` by allen),
 ported on 2026-12-28; LEGO City Undercover (from Madeira `4ccdbc5` by Pablo García Santamaría), ported on 2026-12-31.
+FTL: Faster Than Light and Bejeweled Deluxe follow the game settings of FEX-Emu (commits `ea22d1c2f` and `4747e8c89` by Ryan Houdek, MIT).
 
 ### The submodule forks
 

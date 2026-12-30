@@ -419,6 +419,11 @@ check(id(steam + #"\Silent Hunter 3\sh3.exe"#) == "silent-hunter-3", "silent-hun
 check(id(#"D:\Games\Silent Hill 3\sh3.exe"#) == "none" && id(steam + #"\Lego Batman 2"#, 213330) == "none" && id(#"D:\Games\Copy\LEGOBatman2.exe"#) == "none"
       && id(steam + #"\Just Cause 2"#, 8190) == "none", "Silent Hill 3 outside Steam, LEGO Batman 2 and Just Cause 2 do not take these lists")
 check(id(steam + #"\Risk of Rain"#, 248820) == "none" && id(steam + #"\Stardew Valley Expanded"#) == "none", "the first Risk of Rain and a mod folder do not take these lists")
+let ftl = steam + #"\FTL Faster Than Light"#, bejeweled = steam + #"\Bejeweled Deluxe"#
+check(id(ftl, 212680) == "ftl-faster-than-light" && id(ftl) == "ftl-faster-than-light" && id(#"D:\Games\FTL\FTLGame.exe"#) == "ftl-faster-than-light",
+      "FTL by App ID, folder and program")
+check(id(bejeweled, 3350) == "bejeweled-deluxe" && id(bejeweled) == "bejeweled-deluxe" && id(#"D:\Games\Bejeweled\WinBej.exe"#) == "bejeweled-deluxe"
+      && id(steam + #"\Another PopCap Game\popcapgame1.exe"#) == "none", "Bejeweled Deluxe by App ID, folder and program; another PopCap game's popcapgame1.exe takes nothing")
 let cs2 = steam + #"\Counter-Strike Global Offensive"#, cs2Copy = #"C:\Games\CS2\game\bin\win64"#
 check(id(cs2, 730) == "counter-strike-2" && id(cs2) == "counter-strike-2"
       && id(cs2Copy + #"\cs2.exe"#, files: [cs2Copy + #"\engine2.dll"#]) == "counter-strike-2", "Counter-Strike 2 by App ID, folder and program")

@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "version": 115,
+  "version": 116,
   "generated": "2026-12-31",
   "rules": [
     {
@@ -12859,6 +12859,49 @@
         "env.MADEIRA_OPTIN_DLLS: the movies are MP4 (H.264 and AAC) in Unreal's Electra player, which needs msmpeg2vdec.dll and msauddecmft.dll.",
         "env.MADEIRA_KEYED_EVENT_PER_PROCESS = 1: the audio and video decoders start at the same time and race on one InitOnce; without the line",
         "the audio decoder's thread stops in RtlRunOnceExecuteOnce (c0000005), as in Control."
+      ]
+    },
+    {
+      "id": "ftl-faster-than-light",
+      "title": "FTL: Faster Than Light",
+      "version": 1,
+      "match": {
+        "steamAppIDs": [212680],
+        "steamFolders": ["ftl faster than light"],
+        "programs": [{"name": "ftlgame.exe"}]
+      },
+      "config": [
+        "# BCD's recommended settings for FTL: Faster Than Light.",
+        "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
+        "env.MADEIRA_EC_HOOK_TRACE = 0",
+        {"line": "env.FEX_MULTIBLOCK = 0", "minBuild": 630}
+      ],
+      "notes": [
+        "FTL: Faster Than Light (Steam 212680, a 32-bit game), 2026-12-31. The program unpacks its own code at the start. FEX-Emu's own list for this game",
+        "(commit ea22d1c2, issue #6250) has the same line: with blocks translated together the Windows version cannot load a function from",
+        "KERNEL32.dll. Send Log 5R6ZKZ stops in the same start-up code (auto-tune's wow-protector-entry-block-multiblock0). Translation is slower",
+        "with the line. Not tried on a device yet."
+      ]
+    },
+    {
+      "id": "bejeweled-deluxe",
+      "title": "Bejeweled Deluxe",
+      "version": 1,
+      "match": {
+        "steamAppIDs": [3350],
+        "steamFolders": ["bejeweled deluxe"],
+        "programs": [{"name": "winbej.exe"}]
+      },
+      "config": [
+        "# BCD's recommended settings for Bejeweled Deluxe.",
+        "# Reset to Recommended, at the bottom of the game's settings, brings them back.",
+        "env.MADEIRA_EC_HOOK_TRACE = 0",
+        {"line": "env.FEX_X87REDUCEDPRECISION = 0", "minBuild": 580}
+      ],
+      "notes": [
+        "Bejeweled Deluxe (Steam 3350, a 32-bit game), 2026-12-31. FEX-Emu's own list for this game (commit 4747e8c8, issue #6253) turns the exact x87 on:",
+        "without it the game ends with \"Unable to load function <garbage> (KERNEL32.dll)\". BCD runs 32-bit games with the fast x87 mode unless this",
+        "line says 0. WinBej.exe starts the game's own program, popcapgame1.exe, a name other PopCap games have too. Not tried on a device yet."
       ]
     },
     {
