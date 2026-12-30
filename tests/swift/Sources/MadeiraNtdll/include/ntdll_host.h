@@ -49,6 +49,14 @@ int cage_boot_skip(void);
 /* ios_guard_neighbour.h. `guarded`, `committed`: the 4 KB page touched; `wow`: in a 32-bit program. Reads its switch once a process. */
 int guard_is_neighbour( int guarded, int committed, int wow );
 
+/* ios_audio_period.h: the engine period and its minimum, in 100 ns units. engine_period reads its switches once a process. */
+int64_t engine_period(void);
+int64_t engine_min_period( int64_t period );
+
+/* ios_jit_image_layout.h. `image`: the mapped image's headers; `offset`: the shifted image's offset in the pool. */
+size_t jit_data_align_delta( const void *image, size_t image_size );
+size_t jit_tramp_offset( size_t offset, size_t image_alloc, size_t data_delta );
+
 /* ios_refusals.h. */
 int low_reserve_taken( unsigned int status, unsigned long wanted, unsigned int type );
 int apc_context_refused( unsigned int flags );

@@ -409,7 +409,8 @@ lines alternate inside the functions BCD took.
 | bcd-mesa commit `dafcc6d5` (`0007-zink-moltenvk-depth-clamp-and-no-overflow-query`) | whole patch | 27 | #462 Connor Gow 27 |
 | bcd-mesa commit `9e1bd4d3` (`0008-zink-moltenvk-zero-unwritten-fs-inputs`) | whole patch | 157 | #462 125hz 157 |
 | `build/moltenvk-ios/build.sh` | portions | 16 | #462 Connor Gow 16 |
-| `build/ntdll-unix/audio_null_ios.c` | portions | 67 | #498 ft7t8drgwf-wq 51; #349 125hz 13; `1dbd877` 125hz 3 |
+| `build/ntdll-unix/audio_null_ios.c` | portions | 54 | #498 ft7t8drgwf-wq 51; `1dbd877` 125hz 3 |
+| `build/ntdll-unix/ios_audio_period.h` | portions | 13 | #349 125hz 13 |
 | `build/ntdll-unix/build.sh` | portions | 15 | #399 Jelly-RayTian 7; #401 meshoklv 4; #462 Connor Gow 4 |
 | `build/ntdll-unix/env_ios.c` | portions | 29 | `4e568c1` SirDank 14; #465 Jelly-RayTian 8; #471 Jelly-RayTian 7 |
 | `build/ntdll-unix/process_ios.c` | portions | 22 | #240 125hz 16; #461 Ash Hopkins 3; #549 125hz 3 |
@@ -744,7 +745,8 @@ Counted as above (lines added):
 | `app/Madeira/SwiftSteam/zstd_edu.c` | portions | 7 | `d6bd326` Guillaume Demay 7 |
 | `build/ntdll-unix/nsi_network_ios.c` | portions | 2 | `c84938a` Guillaume Demay 2 |
 | `build/ntdll-unix/signal_arm64_ios.c` | portions | 30 | `eb0da2e` (#517) 125hz 30 |
-| `build/ntdll-unix/virtual_ios.c` | portions | 35 | `eb0da2e` (#517) 125hz 24, `0a2e6ed` (#516) 125hz 11 |
+| `build/ntdll-unix/ios_jit_image_layout.h` | portions | 2 | `0a2e6ed` (#516) 125hz 2 |
+| `build/ntdll-unix/virtual_ios.c` | portions | 33 | `eb0da2e` (#517) 125hz 24, `0a2e6ed` (#516) 125hz 9 |
 | `build/wineserver/fd_ios.c` | portions | 21 | `3293081` Guillaume Demay 21 |
 | `tests/swift/Tests/MadeiraCoreTests/LogTailTests.swift` | portions | 76 | `8d3dbe8` Guillaume Demay 76 |
 | `tests/host/check-nsi-network.py` | portions | 42 | `c84938a` Guillaume Demay 42 |
