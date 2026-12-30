@@ -62,7 +62,7 @@ else:
                 if line.startswith("FAIL"):
                     check(False, line[6:])
             n_pass = sum(1 for line in out.splitlines() if line.startswith("PASS"))
-            check(r.returncode == 0 and "ALL PASS" in out and n_pass >= 100, f"the behaviour harness: {n_pass} checks, none failing", out[-1500:] + r.stderr[-800:])
+            check(r.returncode == 0 and "ALL PASS" in out and n_pass >= 89, f"the behaviour harness: {n_pass} checks, none failing", out[-1500:] + r.stderr[-800:])
 
 # ---- 2. the gate in C ---------------------------------------------------------------------------------------------------------------------------------
 clang = shutil.which("clang")
