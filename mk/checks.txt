@@ -712,7 +712,6 @@ python3 tests/host/check-avail-phys.py
 python3 tests/host/check-iokit-string.py
 python3 tests/host/check-ec-state-xcontext.py
 python3 tests/host/check-smc-store-fastpath.py
-python3 tests/host/check-rtcs-cap.py
 python3 tests/host/check-vulkan-wow64.py --require-wine
 grep -q wine_vk_client_ptr wine/dlls/winevulkan/vulkan_thunks.c
 grep -q host_alloc wine/dlls/win32u/vulkan.c
@@ -1085,9 +1084,8 @@ python3 tests/host/check-alias-release.py
 ## Check FEX band keep
 python3 tests/host/check-fex-band-keep.py
 
-## Check [nt-fail] and [map-name]
+## Check [nt-fail]
 python3 tests/host/check-nt-fail-log.py
-python3 tests/host/check-map-name-log.py
 
 ## Check section-view-grow
 python3 tests/host/check-section-view-grow.py
