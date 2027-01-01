@@ -28,6 +28,7 @@
 #include "ntgdi_private.h"
 #include "ntuser_private.h"
 #include "wine/server.h"
+#include "ios_client_edge.h"
 
 WINE_DEFAULT_DEBUG_CHANNEL(win);
 
@@ -1909,6 +1910,8 @@ static LRESULT handle_nc_activate( HWND hwnd, WPARAM wparam, LPARAM lparam )
     return TRUE;
 }
 
+extern int winios_swapchain_hwnd( void *hwnd ) __attribute__((weak));
+
 static void handle_nc_calc_size( HWND hwnd, WPARAM wparam, RECT *win_rect )
 {
     RECT rect = { 0, 0, 0, 0 };
@@ -1934,6 +1937,10 @@ static void handle_nc_calc_size( HWND hwnd, WPARAM wparam, RECT *win_rect )
             win_rect->top += get_menu_bar_height( hwnd, win_rect->right - win_rect->left,
                                                   -rect.left, -rect.top );
         }
+        else if (ex_style == WS_EX_CLIENTEDGE && winios_swapchain_hwnd && winios_swapchain_hwnd( hwnd ) &&
+                 ios_edge_on_fullscreen_popup( style, ex_style, win_rect, get_system_metrics( SM_CXSCREEN ),
+                                               get_system_metrics( SM_CYSCREEN )))
+            ex_style &= ~WS_EX_CLIENTEDGE;
 
         if (ex_style & WS_EX_CLIENTEDGE)
             if (win_rect->right - win_rect->left > 2 * get_system_metrics( SM_CXEDGE ) &&

@@ -2,7 +2,7 @@
 // Copyright 2026 thebcd69 (BCD)
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
-// Decisions of build/ntdll-unix and build/wineserver that need nothing of the engine, built for the Mac from the headers the app uses.
+// Decisions of build/ntdll-unix, build/win32u-unix and build/wineserver that need nothing of the engine, built for the Mac from the headers the app uses.
 
 #include <errno.h>
 #include <netinet/in.h>
@@ -47,6 +47,18 @@ static int rtcs_clock( struct timespec *ts ) { ts->tv_sec = rtcs_second; ts->tv_
 #undef clock_gettime
 
 #include "../../../../build/wineserver/map_name_ios.h"
+
+/* winuser.h */
+typedef uint32_t DWORD;
+typedef struct { int32_t left, top, right, bottom; } RECT;
+#define WS_POPUP 0x80000000u
+#define WS_CHILD 0x40000000u
+#define WS_CAPTION 0x00c00000u
+#define WS_VSCROLL 0x00200000u
+#define WS_HSCROLL 0x00100000u
+#define WS_THICKFRAME 0x00040000u
+#define WS_EX_CLIENTEDGE 0x00000200u
+#include "../../../../build/win32u-unix/ios_client_edge.h"
 
 /* once as the app builds it, once without WINE_IOS */
 #define WINE_IOS 1
@@ -155,6 +167,13 @@ size_t map_name_ascii( const uint16_t *name, size_t length, char *out, size_t si
 int map_name_take( const char *operation, const char *name, unsigned int status, unsigned int *hits, unsigned int *line )
 {
     return ws_mapname_take( operation, name, status, hits, line );
+}
+
+int edge_on_fullscreen_popup( unsigned int style, unsigned int ex_style, int left, int top, int right, int bottom )
+{
+    const RECT rect = { left, top, right, bottom };
+
+    return ios_edge_on_fullscreen_popup( style, ex_style, &rect, 1192, 776 );
 }
 
 int low_reserve_taken( unsigned int status, unsigned long wanted, unsigned int type ) { return ios_low_reserve_taken( status, wanted, type ); }

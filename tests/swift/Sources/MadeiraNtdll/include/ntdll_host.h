@@ -64,6 +64,9 @@ int rtcs_admit( const char *line, unsigned int length, long long second );
 size_t map_name_ascii( const uint16_t *name, size_t length, char *out, size_t size );
 int map_name_take( const char *operation, const char *name, unsigned int status, unsigned int *hits, unsigned int *line );
 
+/* win32u's ios_client_edge.h. `right`, `bottom`: the window's, which starts at `left`, `top`; the screen is 1192 by 776. */
+int edge_on_fullscreen_popup( unsigned int style, unsigned int ex_style, int left, int top, int right, int bottom );
+
 /* ios_refusals.h. */
 int low_reserve_taken( unsigned int status, unsigned long wanted, unsigned int type );
 int apc_context_refused( unsigned int flags );
