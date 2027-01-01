@@ -57,6 +57,13 @@ int64_t engine_min_period( int64_t period );
 size_t jit_data_align_delta( const void *image, size_t image_size );
 size_t jit_tramp_offset( size_t offset, size_t image_alloc, size_t data_delta );
 
+/* ios_rtcs_cap.h: whether a line of `length` bytes is written at `second`. Reads its switch once a process. */
+int rtcs_admit( const char *line, unsigned int length, long long second );
+
+/* wineserver's map_name_ios.h. `length`: bytes of UTF-16. map_name_take: whether to print now; `hits`: the entry's count, `line`: the line's number. */
+size_t map_name_ascii( const uint16_t *name, size_t length, char *out, size_t size );
+int map_name_take( const char *operation, const char *name, unsigned int status, unsigned int *hits, unsigned int *line );
+
 /* ios_refusals.h. */
 int low_reserve_taken( unsigned int status, unsigned long wanted, unsigned int type );
 int apc_context_refused( unsigned int flags );

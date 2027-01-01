@@ -2,7 +2,7 @@
 // Copyright 2026 thebcd69 (BCD)
 // BCD Material: additional terms under GPL-3.0 section 7 apply; see LICENSE-BCD.md.
 
-// Decisions of build/ntdll-unix that need nothing of the engine, built for the Mac from the headers the app uses.
+// Decisions of build/ntdll-unix and build/wineserver that need nothing of the engine, built for the Mac from the headers the app uses.
 
 #include <errno.h>
 #include <netinet/in.h>
@@ -10,6 +10,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <time.h>
+#include <unistd.h>
 
 #include "ntdll_host.h"
 #include "../../../../build/ntdll-unix/ios_hint_storm.h"
@@ -36,6 +38,15 @@ typedef struct { uint8_t Name[8]; union { uint32_t VirtualSize; } Misc; uint32_t
 #define IMAGE_SCN_MEM_WRITE 0x80000000u
 #define IMAGE_FIRST_SECTION(nt) ((const IMAGE_SECTION_HEADER *)((const char *)((nt) + 1) + (nt)->FileHeader.SizeOfOptionalHeader))
 #include "../../../../build/ntdll-unix/ios_jit_image_layout.h"
+
+/* the second the test says it is */
+static long long rtcs_second;
+static int rtcs_clock( struct timespec *ts ) { ts->tv_sec = rtcs_second; ts->tv_nsec = 0; return 0; }
+#define clock_gettime(clock, ts) rtcs_clock( ts )
+#include "../../../../build/ntdll-unix/ios_rtcs_cap.h"
+#undef clock_gettime
+
+#include "../../../../build/wineserver/map_name_ios.h"
 
 /* once as the app builds it, once without WINE_IOS */
 #define WINE_IOS 1
@@ -132,6 +143,19 @@ int64_t engine_min_period( int64_t period ) { return ios_engine_min_period( peri
 
 size_t jit_data_align_delta( const void *image, size_t image_size ) { return ios_jit_data_align_delta( image, image_size ); }
 size_t jit_tramp_offset( size_t offset, size_t image_alloc, size_t data_delta ) { return ios_jit_tramp_offset( offset, image_alloc, data_delta ); }
+
+int rtcs_admit( const char *line, unsigned int length, long long second )
+{
+    rtcs_second = second;
+    return ios_rtcs_admit( line, length );
+}
+
+size_t map_name_ascii( const uint16_t *name, size_t length, char *out, size_t size ) { return ws_mapname_ascii( name, length, out, size ); }
+
+int map_name_take( const char *operation, const char *name, unsigned int status, unsigned int *hits, unsigned int *line )
+{
+    return ws_mapname_take( operation, name, status, hits, line );
+}
 
 int low_reserve_taken( unsigned int status, unsigned long wanted, unsigned int type ) { return ios_low_reserve_taken( status, wanted, type ); }
 int apc_context_refused( unsigned int flags ) { return ios_apc_context_refused( flags ); }
