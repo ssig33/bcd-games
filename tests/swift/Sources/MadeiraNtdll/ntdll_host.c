@@ -25,6 +25,13 @@
 #include "../../../../build/ntdll-unix/ios_cage_release.h"
 #include "../../../../build/ntdll-unix/ios_guard_neighbour.h"
 
+typedef uintptr_t ULONG_PTR;
+#include "../../../../build/ntdll-unix/ios_thin_config.h"
+
+typedef uint16_t WCHAR;
+typedef size_t SIZE_T;
+#include "../../../../build/ntdll-unix/ios_env_with.h"
+
 typedef int64_t REFERENCE_TIME;
 #include "../../../../build/ntdll-unix/ios_audio_period.h"
 
@@ -155,6 +162,31 @@ int64_t engine_min_period( int64_t period ) { return ios_engine_min_period( peri
 
 size_t jit_data_align_delta( const void *image, size_t image_size ) { return ios_jit_data_align_delta( image, image_size ); }
 size_t jit_tramp_offset( size_t offset, size_t image_alloc, size_t data_delta ) { return ios_jit_tramp_offset( offset, image_alloc, data_delta ); }
+
+int thin_config( uintptr_t *stride, uintptr_t *head, uintptr_t *after )
+{
+    int on = ios_thin_config();
+
+    *stride = ios_thin_stride;
+    *head = ios_thin_head;
+    *after = ios_thin_after;
+    return on;
+}
+
+static char *jit_value_without_size( const char *name )
+{
+    if (!strcmp( name, "WINE_IOS_JIT_RX" )) return "148000000";
+    return strcmp( name, "WINE_IOS_JIT_RW" ) ? NULL : "7918c00000";
+}
+
+static char *jit_value( const char *name ) { return strcmp( name, "WINE_IOS_JIT_SIZE" ) ? jit_value_without_size( name ) : "38000000"; }
+
+uint16_t *env_with_jit( const uint16_t *env, int no_size, size_t *length, unsigned int *added )
+{
+    static const char *const names[] = { "WINE_IOS_JIT_RX", "WINE_IOS_JIT_SIZE", "WINE_IOS_JIT_RW" };
+
+    return ios_env_with( env, names, 3, no_size ? jit_value_without_size : jit_value, length, added );
+}
 
 int rtcs_admit( const char *line, unsigned int length, long long second )
 {

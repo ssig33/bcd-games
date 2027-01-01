@@ -6,8 +6,8 @@
 // synthesizer with its offline renderer; Sources/MadeiraFaultDiag builds the fault reports of build/ntdll-unix (ios_*_diag.h);
 // Sources/MadeiraNtdll builds decisions of build/ntdll-unix (ios_hint_storm.h, ios_thr_isolate.h, ios_zero_bits.h, ios_exit_code.h,
 // ios_exiting_status.h, ios_totalphys_cap.h, ios_va_pressure.h, ios_wow_mono.h, ios_cage_release.h, ios_guard_neighbour.h, ios_audio_period.h,
-// ios_jit_image_layout.h, ios_rtcs_cap.h), one of build/wineserver (map_name_ios.h) and the aux-IAT heal (ios_aux_iat_heal.h,
-// ios_jit_translate.h).
+// ios_jit_image_layout.h, ios_rtcs_cap.h, ios_env_with.h, ios_thin_config.h), one of build/wineserver (map_name_ios.h), one of
+// build/win32u-unix (ios_client_edge.h) and the aux-IAT heal (ios_aux_iat_heal.h, ios_jit_translate.h).
 import PackageDescription
 
 let package = Package(

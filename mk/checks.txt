@@ -229,9 +229,6 @@ python3 tests/host/check-image-retire.py
 ## Check jit dump optin
 python3 tests/host/check-jit-dump-optin.py
 
-## Check jit env
-python3 tests/host/check-jit-env.py
-
 ## Check jit enable join
 python3 tests/host/check-jit-enable-join.py
 
@@ -1560,9 +1557,6 @@ python3 tests/host/check-exe-window-auto.py --require-swift
 
 ## Check wintypes for programs that import the WinRT buffer API set
 python3 tests/host/check-wintypes-auto.py
-
-## Check thin reservations
-python3 tests/host/check-thin-reserve.py
 
 ## Check the address scan floor
 python3 tests/host/check-va-scan-floor.py

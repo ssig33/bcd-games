@@ -134,6 +134,7 @@ extern kern_return_t vm_protect(mach_port_t target_task, vm_address_t address,
 #include "ios_wow_mono.h"
 #include "ios_cage_release.h"
 #include "ios_guard_neighbour.h"
+#include "ios_thin_config.h"
 #include "ios_jit_image_layout.h"
 #include "ios_mixed.h"   /* madeira-bcd: ios_cur_ntdll_funcs (MADEIRA_NTDLL_DATA_SYNC_RANGE, thebcd69/bcd-games#4 by mckenna654) */
 #include "wine/debug.h"
@@ -35168,19 +35169,13 @@ static NTSTATUS allocate_virtual_memory( void **ret, SIZE_T *size_ptr, ULONG typ
  *   and MEM_RELEASE of the base frees the head and its slot.
  * - NtQueryVirtualMemory reports a tail as MEM_RESERVE of the reservation.
  *
- * Environment (the game's own file): madeira-bcd: OFF unless env.MADEIRA_THIN_RESERVE = 1 (upstream turns it on and lets 0
- * switch it off). A program that reserves 8 GB in such blocks and commits more than a head into each would meet the
- * guard, which a device with a large address space never asks of it today.
- * MADEIRA_THIN_RESERVE_MB sets the slot stride (default 64, 16-512);
- * MADEIRA_THIN_RESERVE_AFTER_GB sets how much is reserved normally first
- * (default 8). */
+ * The switches, the head and the guard are in ios_thin_config.h. */
 #define IOS_THIN_ARENAS   4
 #define IOS_THIN_SLOTS    256
 #define IOS_THIN_MAX      (IOS_THIN_ARENAS * IOS_THIN_SLOTS)
 #define IOS_THIN_MIN_SIZE 0x40000000ULL    /* 1 GB */
 #define IOS_THIN_MAX_SIZE 0x80000000ULL    /* 2 GB, also each arena's margin */
 #define IOS_THIN_HEADS    0x100000000ULL   /* head slots per arena, at most */
-#define IOS_THIN_GUARD    0x100000ULL      /* 1 MB */
 
 struct ios_thin_arena
 {
@@ -35205,30 +35200,7 @@ static struct ios_thin_res ios_thin[IOS_THIN_MAX];
 static unsigned ios_thin_n;          /* entries in use, live or not */
 static unsigned ios_thin_live_n;     /* 0 = every thin hook is a no-op */
 static unsigned ios_thin_grants;
-static int ios_thin_mode = -1;       /* -1 unread, 0 off, 1 on */
-static ULONG_PTR ios_thin_stride, ios_thin_head, ios_thin_after, ios_thin_seen;
-
-static int ios_thin_config(void)
-{
-    const char *e;
-    unsigned long mb, gb;
-
-    if (ios_thin_mode >= 0) return ios_thin_mode;
-    /* Off by default. MADEIRA_THIN_RESERVE=1 gives 1-2 GB read-write reserves a thin head once MADEIRA_THIN_RESERVE_AFTER_GB GB of them were reserved normally. */
-    e = getenv( "MADEIRA_THIN_RESERVE" );
-    ios_thin_mode = (e && e[0] == '1');
-    mb = (e = getenv( "MADEIRA_THIN_RESERVE_MB" )) ? strtoul( e, NULL, 10 ) : 64;
-    if (mb < 16) mb = 16;
-    if (mb > 512) mb = 512;
-    gb = (e = getenv( "MADEIRA_THIN_RESERVE_AFTER_GB" )) ? strtoul( e, NULL, 10 ) : 8;
-    ios_thin_stride = (ULONG_PTR)mb << 20;
-    ios_thin_head   = ios_thin_stride - IOS_THIN_GUARD;
-    ios_thin_after  = (ULONG_PTR)gb << 30;
-    if (ios_thin_mode)
-        dprintf( 2, "[thin] on: 1-2 GB read-write reserves get a %lu MB head once %lu GB of them "
-                    "were reserved normally\n", (unsigned long)(ios_thin_head >> 20), gb );
-    return ios_thin_mode;
-}
+static ULONG_PTR ios_thin_seen;      /* reserved normally so far; ios_thin_config.h has the limit */
 
 /* Like mmap_add_fex_reserved_area: never merged, and an overlap is refused. */
 static int mmap_add_thin_reserved_area( void *addr, SIZE_T size )

@@ -196,7 +196,7 @@ number in Madeira is `https://github.com/willfaust/Madeira/pull/<number>`.
 |---|---|---|---|---|---|---|
 | commit `a15332c` | Will Faust | 2026-09-29 | 2026-09-29 | 418 | 6 | Will Faust's swap-tier commit (a15332c, merged into BCD on 2026-09-29) |
 | commit `89cc3e0` | byKAYRA | 2026-10-11 | 2026-10-23 to 2026-10-25 | 19 | 2 | tools: harden fetch-vcruntime.sh and check-vcruntime.py |
-| #227 | Connor Gow | 2026-10-08 | 2026-10-25 | 312 | 2 | ntdll: thin reservations for 1-2 GB read-write MEM_RESERVE |
+| #227 | Connor Gow | 2026-10-08 | 2026-10-25 | 312 | 3 | ntdll: thin reservations for 1-2 GB read-write MEM_RESERVE |
 | commit `abca30a` | alantangok | 2026-10-17 | 2026-10-25 | 211 | 8 | feat: paste iPad clipboard text into Windows programs |
 | #381 | wamei | 2026-10-18 | 2026-10-25 | 171 | 6 | Steam downloads: choose the game language |
 | #385 | meshoklv | 2026-10-18 | 2026-10-25 | 158 | 1 | ntdll iOS: give a narrowed image base a low name; VirtualQuery reports only allocatable memory as free |
@@ -297,7 +297,7 @@ lines alternate inside the functions BCD took.
 |---|---|---|
 | ft7t8drgwf-wq (insertfloppy) | 6990 | 55 |
 | 125hz | 2458 | 36 |
-| Connor Gow | 1802 | 24 |
+| Connor Gow | 1802 | 25 |
 | Ash Hopkins | 820 | 7 |
 | llamajose | 806 | 7 |
 | Tabîrcă Nicolae-Eduard | 773 | 7 |
@@ -417,7 +417,8 @@ lines alternate inside the functions BCD took.
 | `build/ntdll-unix/server_ios.c` | portions | 4 | #475 ft7t8drgwf-wq 4 |
 | `build/ntdll-unix/signal_arm64_ios.c` | portions | 265 | #517 125hz 93; #526 ft7t8drgwf-wq 66; #461 Ash Hopkins 45; `459dfa9` ft7t8drgwf-wq 39; #469 ft7t8drgwf-wq 14; `0db1b82` Nikita Kiselov 8 |
 | `build/ntdll-unix/thread_ios.c` | portions | 138 | #401 meshoklv 138 |
-| `build/ntdll-unix/virtual_ios.c` | portions | 1214 | #559 125hz 486; #227 Connor Gow 239; #385 meshoklv 158; #240 125hz 65; `74e05ae` spitefulowl 63; `4eea7e5` Tomba247 53; `62e47df` spitefulowl 44; #516 125hz 33; #549 125hz 25; #517 125hz 22; `a15332c` Will Faust 13; #462 Connor Gow 13 |
+| `build/ntdll-unix/ios_thin_config.h` | portions | 15 | #227 Connor Gow 15 |
+| `build/ntdll-unix/virtual_ios.c` | portions | 1199 | #559 125hz 486; #227 Connor Gow 224; #385 meshoklv 158; #240 125hz 65; `74e05ae` spitefulowl 63; `4eea7e5` Tomba247 53; `62e47df` spitefulowl 44; #516 125hz 33; #549 125hz 25; #517 125hz 22; `a15332c` Will Faust 13; #462 Connor Gow 13 |
 | `build/tools/gen-config-catalog.py` | portions | 21 | #498 ft7t8drgwf-wq 17; `9806664` alantangok 4 |
 | `build/win32u-unix/driver_ios.c` | portions | 24 | `abca30a` alantangok 24 |
 | `build/win32u-unix/opengl_ios.c` | whole file | 833 | #462 Connor Gow 553; #462 125hz 280 |
@@ -966,7 +967,6 @@ Far Cry 3, Far Cry 4 and Ubisoft Connect. Counted from the pull request's own di
 | `tests/host/check-log-redaction.py` | portions | 2 | #46 rbarton124 2 |
 | `tests/host/check-pool-code-exit.py` | portions | 10 | #46 rbarton124 10 |
 | `tests/host/check-pool-startup-budget.py` | portions | 8 | #46 rbarton124 8 |
-| `tests/host/check-thin-reserve.py` | portions | 2 | #46 rbarton124 2 |
 | `tests/host/check-zero-mitigation-policy.py` | portions | 2 | #46 rbarton124 2 |
 | `tools/build-wine-extra-dlls.sh` | portions | 29 | #46 rbarton124 29 |
 | `tools/build-xtajit-wow64.sh` | portions | 4 | #46 rbarton124 4 |
