@@ -829,6 +829,18 @@ Counted as above (lines added):
 |---|---|---|---|
 | `tests/host/check-xact-ended-wave.py` | portions | 16 | `6843776` camhoc 16 |
 
+Taken on 2027-01-02 from Madeira's main (read up to `c3f132a`, 2026-12-31), with the author kept and the Madeira commit named in the commit's log; the
+lines in `build/win32u-unix` under LGPL-2.1-or-later:
+
+- `87555dc` (#790, Wade): a screen-sized popup with a swapchain and a sunken edge keeps the whole screen as its client area. The check is this fork's.
+
+Counted as above (lines added):
+
+| File | Taken | Lines | Source, author, lines |
+|---|---|---|---|
+| `build/win32u-unix/ios_client_edge.h` | portions | 3 | `87555dc` (#790) Wade 3 |
+| `build/win32u-unix/defwnd_ios.c` | portions | 2 | `87555dc` (#790) Wade 2 |
+
 Vulkan for 32-bit programs (2026-11-14, build 660) is BCD's own work on that route and on Wine's own WoW64 Vulkan path; Madeira has no 32-bit
 Vulkan and no Madeira code was taken for it. bcd-wine commit `45ed483b88e` on `bcd/main` changes Wine's `dlls/winevulkan` (the generator `make_vulkan`, the
 generated `vulkan_thunks.c`, `vulkan.c`, `vulkan_private.h`) and `dlls/win32u/vulkan.c` in the checked-out tree at build time: the text it writes and
