@@ -43,6 +43,18 @@ static uint8_t stub_avcc[] = { 0x01, 0x42, 0xc0, 0x1e, 0xff, 0xe1, 0x00, 0x04, 0
 static int stub_vdecodes, stub_vflushes, stub_verrors, stub_vlive, stub_vmapped;
 static int stub_vdelay_us;   /* a slow decoder: Senren Banka's 1080p WMV takes about 20 ms a picture */
 
+/* By the clock: macOS may stretch one long sleep by half. */
+static void stub_work( int us )
+{
+    struct timespec t0, t1;
+    clock_gettime( CLOCK_MONOTONIC, &t0 );
+    do
+    {
+        usleep( 500 );
+        clock_gettime( CLOCK_MONOTONIC, &t1 );
+    } while ((t1.tv_sec - t0.tv_sec) * 1000000ll + (t1.tv_nsec - t0.tv_nsec) / 1000 < us);
+}
+
 static int ref_y( int idx, int x, int y ) { (void)x; return 16 + (idx + y) % 200; }
 static int ref_u( int x, int y ) { (void)y; return 64 + (x / 2) % 128; }
 static int ref_v( int x, int y ) { (void)x; return 192 - (y / 2) % 64; }
@@ -71,7 +83,7 @@ static int stub_vdecode( void *handle, const uint8_t *data, uint32_t size, int64
     int x, y;
 
     stub_vdecodes++;
-    if (stub_vdelay_us) usleep( stub_vdelay_us );
+    if (stub_vdelay_us) stub_work( stub_vdelay_us );
     if (size != 9 || AV_RB32( data ) != 5 || (data[4] & 0x1f) != (key ? 5 : 1)) { stub_verrors++; return -5; }
     if (key) d->have_ref = 1;
     if (!d->have_ref) { stub_verrors++; return -6; }   /* a real decoder needs a keyframe after a flush */
