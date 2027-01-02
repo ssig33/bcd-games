@@ -57,12 +57,23 @@ int64_t engine_min_period( int64_t period );
 size_t jit_data_align_delta( const void *image, size_t image_size );
 size_t jit_tramp_offset( size_t offset, size_t image_alloc, size_t data_delta );
 
+/* ios_thin_config.h: whether thin reservations are on. Reads its switches once a process. */
+int thin_config( uintptr_t *stride, uintptr_t *head, uintptr_t *after );
+
+/* ios_env_with.h, with WINE_IOS_JIT_RX, _SIZE and _RW, which the app has as 148000000, 38000000 and 7918c00000. `env`: a Windows
+ * environment block or NULL; `no_size`: the app lacks _SIZE. The new block (free it) of `length` UTF-16 units, or NULL; `added`: a bit for
+ * each name. */
+uint16_t *env_with_jit( const uint16_t *env, int no_size, size_t *length, unsigned int *added );
+
 /* ios_rtcs_cap.h: whether a line of `length` bytes is written at `second`. Reads its switch once a process. */
 int rtcs_admit( const char *line, unsigned int length, long long second );
 
 /* wineserver's map_name_ios.h. `length`: bytes of UTF-16. map_name_take: whether to print now; `hits`: the entry's count, `line`: the line's number. */
 size_t map_name_ascii( const uint16_t *name, size_t length, char *out, size_t size );
 int map_name_take( const char *operation, const char *name, unsigned int status, unsigned int *hits, unsigned int *line );
+
+/* win32u's ios_client_edge.h. `right`, `bottom`: the window's, which starts at `left`, `top`; the screen is 1192 by 776. */
+int edge_on_fullscreen_popup( unsigned int style, unsigned int ex_style, int left, int top, int right, int bottom );
 
 /* ios_refusals.h. */
 int low_reserve_taken( unsigned int status, unsigned long wanted, unsigned int type );

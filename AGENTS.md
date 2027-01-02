@@ -81,8 +81,8 @@ Upstream was last read up to `f9bff57` (2026-12-14, after v0.81). Taken from it:
 Last read:
 
 - Wine: up to `4b6832c7412` (2026-12-23, after 12.0-rc3; `9f5592c7bc5` on `bcd/main`); all of it is taken.
-- FEX-Emu: up to `77f89219b` (2026-12-30, after FEX-2612.1). The forks contain FEX-2612.1 (`89de35899`); `58d15b39` and `82cbe1647` (the lines for a handled unaligned atomic only) are taken after it, on `bcd/xtajit64` and `bcd/xtajit-wow64`.
-- Mesa: up to `388fffb96` (2026-12-31), where `src/kosmickrisp` is unchanged since `31ffcd5c6` (2026-12-25). `bcd/kosmickrisp-playport` has 28 of its fixes on Mesa `b39d173c`, and `68abbc04f`, a fix to the shared NIR compiler.
+- FEX-Emu: up to `b90febffe` (2027-01-01, after FEX-2612.1). The forks contain FEX-2612.1 (`89de35899`); `58d15b39` and `82cbe1647` (the lines for a handled unaligned atomic only) are taken after it, on `bcd/xtajit64` and `bcd/xtajit-wow64`.
+- Mesa: up to `156afc334` (2027-01-01), where `src/kosmickrisp` is unchanged since `31ffcd5c6` (2026-12-25). `bcd/kosmickrisp-playport` has 28 of its fixes on Mesa `b39d173c`, and `68abbc04f`, a fix to the shared NIR compiler.
 - MoltenVK: up to `5189f8de8` (2026-10-13, where the project gives notice of its deprecation). Both builds are on v1.4.2 (`db6602245`); nothing after it is taken. On hold, fixes for crashes and wrong results that do not apply to the patched branch as they are: `701747d6`, `4aaf4956`, `062a23c6`, `c0af3a56`, `c19c5da1`, `226b6edb`, `cbe49791`.
 
 How to take changes, and what was decided:
@@ -90,14 +90,15 @@ How to take changes, and what was decided:
 - Wine changes in files that `build/ntdll-unix`, `build/win32u-unix` or `build/wineserver` replace have to be made there too, as commits of this repository.
 - A Wine variant branch keeps its change as its last single commit: `build/wine12/profiles.py` reads the variant's files from it.
 - KosmicKrisp has its own geometry shaders and image view layouts here (the Playport authors'), so upstream's geometry shader series (`69f345710` and what follows it) is not needed, and fixes to that code are adapted by hand. Not taken: the barrier rework (`e06eb32f0`, `2768560fc`, `674c54fd7`, `8a48e5faf`), which conflicts with the Playport authors' code; `e3f10eabb`, for input attachment intrinsics the base does not have; the macOS 26 workarounds.
-- FEX-Emu `74270a77e` is not needed: nothing here calls `BTCpuSuspendLocalThread`. `72a22a836` is not needed: the app gives FEX the same number of cores (`FEX_MADEIRA_HOST_CORES`).
+- NIR's float fixes `1073456d6` and `84d914057` are not needed: KosmicKrisp does not reach the patterns they correct (a SPIR-V comparison always keeps NaN and infinity, and the late pass is not run).
+- FEX-Emu `74270a77e` is not needed: nothing here calls `BTCpuSuspendLocalThread`. `5e4da993e` is not needed: it is for Linux programs. `5edbf024a` and `8df64bc2d` (no `-align-loops`) are needed once llvm-mingw has an LLVM without that option. `72a22a836` is not needed: the app gives FEX the same number of cores (`FEX_MADEIRA_HOST_CORES`).
 - FEX-Emu's game settings (`Source/Steam/AppConfig`): FTL (`ea22d1c2f`) and Bejeweled Deluxe (`4747e8c89`) are rules of the recommended settings. Not taken: SHA512 and CMPCCXADD instructions, the CPUID rework before them.
 - When taking an upstream commit into a fork (`bcd-wine`, `bcd-fex`, `bcd-mesa`), make one commit per upstream commit, keep its author and author date, and add `(cherry picked from commit <full hash> of <repository>)`: `wine/wine` (gitlab.winehq.org), `FEX-Emu/FEX` (github.com) or `mesa/mesa` (gitlab.freedesktop.org).
 - When the patch does not apply, make the same change by hand and keep the author and that line all the same. When only a part was taken, say which.
 
 ### Following Madeira
 
-Upstream (`willfaust/Madeira`) was last read up to `243e204` (2026-12-31). BCD had ported v0.2.0 (`5fda6a0`) and later pull requests by hand; `THIRD-PARTY-NOTICES.md` ("Code from Madeira after BCD's fork") records everything taken.
+Upstream (`willfaust/Madeira`) was last read up to `c3f132a` (2026-12-31). BCD had ported v0.2.0 (`5fda6a0`) and later pull requests by hand; `THIRD-PARTY-NOTICES.md` ("Code from Madeira after BCD's fork") records everything taken.
 
 - Pick changes; do not merge. Both sides changed the same files, upstream's Wine is 11.x (ours is 12.0-rc3), and since 0.3.0 upstream publishes large squashed commits, so one commit often holds several unrelated changes: take the part that is wanted.
 - Compare the code before porting. A change can already be here under another commit, in a fork's branch or as BCD's own version, and a patch that applies cleanly does not show that it is missing.
@@ -110,7 +111,7 @@ Upstream (`willfaust/Madeira`) was last read up to `243e204` (2026-12-31). BCD h
 - Give switches read only in a variant branch an entry in `build/tools/gen-config-catalog.py`.
 - Record what was taken in `THIRD-PARTY-NOTICES.md` and copy it to `app/Madeira/legal/THIRD-PARTY-NOTICES.md`.
 
-Decided on so far, up to `243e204`:
+Decided on so far, up to `c3f132a`:
 
 | Madeira commit | Decision |
 | --- | --- |
@@ -151,6 +152,12 @@ Decided on so far, up to `243e204`:
 | `993cc61` | not needed: Social Club 2.4.0.319 is here since build 1007, with the same addresses and code |
 | `c8b901b`, `a81ab9f` | not needed: `MADEIRA_D3D12_DXBC_SLOTS` for DYNASTY WARRIORS: ORIGINS and DRAGON BALL: Sparking! ZERO. DXBC shaders' buffers are bound at the numbers the compiler here declares (16, 20, 21, 27-30) |
 | `1efdeba` | not needed: translated labels, this app has no translations |
+| `87555dc` | taken: a screen-sized popup with a swapchain and a sunken edge keeps the whole screen as its client area (WARRIORS OROCHI 4) |
+| `171d284` | on hold: `MADEIRA_D3D9_NV12`, NV12 surfaces of 64-bit Direct3D 9 shared with Direct3D 11, for the movies of WARRIORS OROCHI 3 Ultimate, which has recommended settings of its own here (`MADEIRA_D3D11_LOCAL_SHARE`) |
+| `ec7e81b` | not needed: DXMT's changes are commits here, not patches |
+| `38830c3`, `71c8fc3`, `e583e47` | not taken: `async-reset-wait`, performance and an opt-in switch |
+| `13350ec` | not taken: another app as the VPN for JIT; this app uses its own |
+| `ff85946` | not needed: this fork's Dock does not report these events |
 
 ### Compatibility work
 
@@ -227,7 +234,7 @@ make check
 - Many tests in `tests/host` still cut functions out. Move such a test when you change the code it covers, not in bulk: large moves in the engine's files make upstream changes harder to take. Delete it instead when it covers a failure that can no longer happen, or only a log line's wording.
 - `mk/checks.txt` holds the checks, one `## <name>` block of shell commands each. `mk/check.py` runs them in parallel after `mk/env.sh` (logs in `build/logs/check/NNN.log`).
 - `mk/check-tools.sh` runs first and makes what the checks need besides the build: ffmpeg, LLVM 15 and dxc for the Mac, winedump, the Wine Mono archive, and two Docker images. `bcd-host-wine` (`tests/host/wine`) is Wine for arm64 Linux with FEX and runs x86-64 and ARM64EC Windows code (`tests/host/host_wine.py`); `bcd-host-amd64` (`tests/host/amd64`) is x86-64 Linux.
-- `tests/swift` is a Swift package that tests plain Swift files of the app on the Mac with Swift Testing. To test a file that compiles without the rest of the app, add a symbolic link to it in `tests/swift/Sources/MadeiraCore` and its tests in `tests/swift/Tests/MadeiraCoreTests`; `mk/checks.txt` needs no new entry. `Sources/MadeiraWinios` builds `app/Madeira/Winios/WiniosGamepad.c`. `Sources/MadeiraMidi` builds the MIDI driver and synthesizer of `build/ntdll-unix` (C and Objective-C) for `Tests/MadeiraMidiTests`. `Sources/MadeiraFaultDiag` builds the fault reports of `build/ntdll-unix` (`ios_*_diag.h` and the headers next to them) with stand-ins for the engine; what prints to stderr runs in an exit test. `Sources/MadeiraNtdll` builds decisions of `build/ntdll-unix` and `build/wineserver` that need nothing of the engine (`ios_hint_storm.h`, `ios_thr_isolate.h`, `ios_zero_bits.h`, `ios_exit_code.h`, `ios_exiting_status.h`, `ios_totalphys_cap.h`, `ios_va_pressure.h`, `ios_wow_mono.h`, `ios_cage_release.h`, `ios_guard_neighbour.h`, `ios_audio_period.h`, `ios_jit_image_layout.h`, `ios_rtcs_cap.h`, wineserver's `map_name_ios.h`), and the aux-IAT heal (`ios_aux_iat_heal.h`, `ios_jit_translate.h`) over a small model of the JIT pool (`aux_iat_host.c`).
+- `tests/swift` is a Swift package that tests plain Swift files of the app on the Mac with Swift Testing. To test a file that compiles without the rest of the app, add a symbolic link to it in `tests/swift/Sources/MadeiraCore` and its tests in `tests/swift/Tests/MadeiraCoreTests`; `mk/checks.txt` needs no new entry. `Sources/MadeiraWinios` builds `app/Madeira/Winios/WiniosGamepad.c`. `Sources/MadeiraMidi` builds the MIDI driver and synthesizer of `build/ntdll-unix` (C and Objective-C) for `Tests/MadeiraMidiTests`. `Sources/MadeiraFaultDiag` builds the fault reports of `build/ntdll-unix` (`ios_*_diag.h` and the headers next to them) with stand-ins for the engine; what prints to stderr runs in an exit test. `Sources/MadeiraNtdll` builds decisions of `build/ntdll-unix`, `build/wineserver` and `build/win32u-unix` that need nothing of the engine (`ios_hint_storm.h`, `ios_thr_isolate.h`, `ios_zero_bits.h`, `ios_exit_code.h`, `ios_exiting_status.h`, `ios_totalphys_cap.h`, `ios_va_pressure.h`, `ios_wow_mono.h`, `ios_cage_release.h`, `ios_guard_neighbour.h`, `ios_audio_period.h`, `ios_jit_image_layout.h`, `ios_rtcs_cap.h`, `ios_env_with.h`, `ios_thin_config.h`, wineserver's `map_name_ios.h`, win32u's `ios_client_edge.h`), and the aux-IAT heal (`ios_aux_iat_heal.h`, `ios_jit_translate.h`) over a small model of the JIT pool (`aux_iat_host.c`).
 - Some checks need the archived app (`make build` first). Tests that read sources read the submodules and the worktrees in `build/src`.
 
 ### Prebuilt seed
